@@ -2,9 +2,9 @@
 
 import { Plus } from "lucide-react";
 import Link from "next/link";
-import { useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from "react";
 import type { Badge } from "@/lib/types";
-import { huf } from "./format";
+import { huf, productHref } from "./format";
 
 export interface ShowcaseItem {
   id: string;
@@ -22,9 +22,9 @@ export interface ShowcaseTab {
 }
 
 const BADGE: Record<Badge, { label: string; className: string }> = {
-  nepszeru: { label: "Népszerű", className: "bg-ember/15 text-flame ring-ember/30" },
+  nepszeru: { label: "Népszerű", className: "bg-white/10 text-white ring-white/20" },
   vega: { label: "Vega", className: "bg-emerald-400/10 text-emerald-300 ring-emerald-400/25" },
-  csipos: { label: "Csípős", className: "bg-chili/15 text-red-300 ring-chili/30" },
+  csipos: { label: "Csípős", className: "bg-red-500/10 text-red-300 ring-red-400/25" },
 };
 
 export function MenuShowcase({ tabs, intro }: { tabs: ShowcaseTab[]; intro: ReactNode }) {
@@ -46,77 +46,98 @@ export function MenuShowcase({ tabs, intro }: { tabs: ShowcaseTab[]; intro: Reac
   const tab = tabs.find((t) => t.id === current) ?? tabs[0];
   if (!tab) return null;
 
+  const select = (id: string, focus = false) => {
+    setCurrent(id);
+    const btn = listRef.current?.querySelector<HTMLElement>(`[data-tab="${id}"]`);
+    btn?.scrollIntoView({ block: "nearest", inline: "center", behavior: "smooth" });
+    if (focus) btn?.focus();
+  };
+
+  // Arrow keys, Home and End move between tabs (WAI-ARIA tabs pattern).
+  const onKeyDown = (e: KeyboardEvent) => {
+    const i = tabs.findIndex((t) => t.id === tab.id);
+    const next = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: tabs.length - 1 }[e.key];
+    if (next === undefined) return;
+    e.preventDefault();
+    select(tabs[(next + tabs.length) % tabs.length].id, true);
+  };
+
   return (
     <>
       <div className="flex flex-col items-start justify-between gap-8 lg:flex-row lg:items-end">
-      {intro}
-      <div data-reveal style={{ "--d": "200ms" } as CSSProperties} className="no-scrollbar relative w-full max-w-full overflow-x-auto lg:w-auto lg:shrink-0">
-        <div
-          ref={listRef}
-          role="tablist"
-          aria-label="Kategóriák"
-          className="relative inline-flex rounded-2xl border border-white/10 bg-white/[.03] p-1.5 font-display text-sm font-semibold backdrop-blur"
-        >
-          <span
-            aria-hidden
-            className="tab-pill absolute top-1.5 left-1.5 h-[calc(100%-12px)] rounded-xl bg-gradient-to-r from-tertiary to-[#e9dcc9] shadow-[0_8px_30px_-8px_rgba(210,191,166,.6)]"
-            style={{ width: pill.w, transform: `translateX(${pill.x}px)` }}
-          />
-          {tabs.map((t) => (
-            <button
-              key={t.id}
-              role="tab"
-              data-tab={t.id}
-              aria-selected={t.id === tab.id}
-              aria-controls="menu-grid"
-              onClick={(e) => {
-                setCurrent(t.id);
-                e.currentTarget.scrollIntoView({ block: "nearest", inline: "center", behavior: "smooth" });
-              }}
-              className={`relative z-10 rounded-xl px-5 py-2.5 whitespace-nowrap transition-colors duration-300 ${
-                t.id === tab.id ? "text-ink" : "text-tertiary hover:text-white"
-              }`}
-            >
-              {t.label}
-            </button>
-          ))}
+        {intro}
+        <div className="no-scrollbar relative w-full max-w-full overflow-x-auto lg:w-auto lg:shrink-0">
+          <div
+            ref={listRef}
+            role="tablist"
+            aria-label="Kategóriák"
+            onKeyDown={onKeyDown}
+            className="relative inline-flex rounded-2xl border border-white/10 bg-white/[.03] p-1.5 text-sm font-semibold"
+          >
+            <span
+              aria-hidden
+              className="tab-pill absolute top-1.5 left-1.5 h-[calc(100%-12px)] rounded-xl bg-tertiary"
+              style={{ width: pill.w, transform: `translateX(${pill.x}px)` }}
+            />
+            {tabs.map((t) => (
+              <button
+                key={t.id}
+                id={`tab-${t.id}`}
+                role="tab"
+                data-tab={t.id}
+                aria-selected={t.id === tab.id}
+                aria-controls="menu-grid"
+                tabIndex={t.id === tab.id ? 0 : -1}
+                onClick={() => select(t.id)}
+                className={`relative z-10 rounded-xl px-4 py-2.5 whitespace-nowrap transition-colors duration-300 ${
+                  t.id === tab.id ? "text-ink" : "text-tertiary hover:text-white"
+                }`}
+              >
+                {t.label}
+              </button>
+            ))}
+          </div>
         </div>
       </div>
-      </div>
 
-      <div id="menu-grid" role="tabpanel" key={tab.id} className="menu-grid mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      <div
+        id="menu-grid"
+        role="tabpanel"
+        aria-labelledby={`tab-${tab.id}`}
+        key={tab.id}
+        className="menu-grid mt-10 grid gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-3"
+      >
         {tab.items.map((it, i) => (
           <Link
             key={it.id}
-            href="/rendeles"
-            data-tilt="5"
+            href={productHref(it.id)}
             style={{ "--i": i } as CSSProperties}
-            className={`tilt glow-card glass group flex flex-col rounded-3xl p-6 ${it.available ? "" : "opacity-60"}`}
+            className={`glass group flex gap-4 rounded-3xl p-4 transition hover:border-tertiary/40 sm:flex-col sm:p-5 ${it.available ? "" : "opacity-60"}`}
           >
-            <div className="flex items-start justify-between gap-3">
-              <span className="relative block size-24 shrink-0 overflow-hidden rounded-2xl bg-white/5 shadow-[0_14px_40px_-14px_rgba(210,191,166,.55)] ring-1 ring-white/10">
-                {it.photo && (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img src={it.photo} alt={it.name} loading="lazy" width={96} height={96} className="size-full object-cover transition-transform duration-700 group-hover:scale-110" />
-                )}
-              </span>
-              <span className="flex flex-wrap justify-end gap-1.5">
-                {!it.available && <span className="rounded-full bg-red-500/15 px-2.5 py-1 text-[11px] font-semibold text-red-300 ring-1 ring-red-400/30">Elfogyott</span>}
+            <span className="relative block size-20 shrink-0 overflow-hidden rounded-2xl bg-white/5 ring-1 ring-white/10 sm:size-24">
+              {it.photo && (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={it.photo} alt="" loading="lazy" width={96} height={96} className="size-full object-cover transition-transform duration-500 group-hover:scale-105" />
+              )}
+            </span>
+            <span className="flex min-w-0 flex-1 flex-col">
+              <span className="flex flex-wrap items-center gap-2">
+                <span className="text-base font-semibold text-white sm:text-lg">{it.name}</span>
+                {!it.available && <span className="rounded-full bg-red-500/15 px-2 py-0.5 text-xs font-semibold text-red-300">Elfogyott</span>}
                 {it.badges.map((b) => (
-                  <span key={b} className={`rounded-full px-2.5 py-1 text-[11px] font-semibold ring-1 ${BADGE[b].className}`}>
+                  <span key={b} className={`rounded-full px-2 py-0.5 text-xs font-semibold ring-1 ${BADGE[b].className}`}>
                     {BADGE[b].label}
                   </span>
                 ))}
               </span>
-            </div>
-            <h3 className="mt-5 font-display text-xl font-semibold text-white">{it.name}</h3>
-            {it.description && <p className="mt-2 line-clamp-3 flex-1 text-sm leading-relaxed text-mute">{it.description}</p>}
-            <div className="mt-5 flex items-center justify-between border-t border-white/5 pt-4">
-              <span className="font-display text-xl font-bold text-white">{huf(it.price)}</span>
-              <span className="grid size-10 place-items-center rounded-xl bg-white/5 text-tertiary transition-all duration-300 group-hover:bg-gradient-to-br group-hover:from-flame group-hover:to-ember group-hover:text-ink">
-                <Plus className="size-5" aria-hidden />
+              {it.description && <span className="mt-1 line-clamp-2 flex-1 text-sm leading-relaxed text-mute">{it.description}</span>}
+              <span className="mt-3 flex items-center justify-between">
+                <span className="text-lg font-bold text-white">{huf(it.price)}</span>
+                <span className="grid size-9 place-items-center rounded-xl bg-white/5 text-tertiary transition group-hover:bg-tertiary group-hover:text-ink">
+                  <Plus className="size-5" aria-hidden />
+                </span>
               </span>
-            </div>
+            </span>
           </Link>
         ))}
       </div>

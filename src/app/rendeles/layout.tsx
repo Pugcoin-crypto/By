@@ -16,7 +16,7 @@ export default function OrderLayout({ children }: { children: ReactNode }) {
         <div className="grid-fade absolute inset-0" />
       </div>
       <header className="mx-auto w-full max-w-3xl px-4 pt-3">
-        <nav className="glass flex items-center justify-between gap-3 rounded-2xl px-4 py-3">
+        <nav className="glass glass-blur flex items-center justify-between gap-3 rounded-2xl px-4 py-3">
           <Link href="/" className="group" aria-label="Erden's Kebab – főoldal">
             <Brand />
           </Link>

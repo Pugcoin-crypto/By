@@ -6,9 +6,9 @@ import { useEffect, useState, type ReactNode } from "react";
 
 const LINKS = [
   { href: "#etlap", label: "Étlap" },
-  { href: "#miert", label: "Miért mi" },
-  { href: "#hogyan", label: "Hogyan működik" },
+  { href: "#hogyan", label: "Így rendelsz" },
   { href: "#szallitas", label: "Szállítás" },
+  { href: "#kapcsolat", label: "Kapcsolat" },
 ];
 
 export function Logo({ className = "size-10" }: { className?: string }) {
@@ -35,7 +35,7 @@ export function Brand({ size = "nav" }: { size?: "nav" | "footer" }) {
   );
 }
 
-export function SiteNav({ status, phone, phoneLabel }: { status: ReactNode; phone: string; phoneLabel: string }) {
+export function SiteNav({ status, phone, phoneLabel, orderLabel }: { status: ReactNode; phone: string; phoneLabel: string; orderLabel: string }) {
   const [scrolled, setScrolled] = useState(false);
   const [pastHero, setPastHero] = useState(false);
   const [active, setActive] = useState("");
@@ -75,7 +75,7 @@ export function SiteNav({ status, phone, phoneLabel }: { status: ReactNode; phon
       <header className="fixed inset-x-0 top-0 z-50">
         <div className="mx-auto mt-3 max-w-6xl px-4">
           <nav
-            className={`glass flex items-center justify-between gap-4 rounded-2xl px-4 py-3 transition-all duration-500 sm:px-5 ${
+            className={`glass glass-blur flex items-center justify-between gap-4 rounded-2xl px-4 py-3 transition-all duration-500 sm:px-5 ${
               scrolled || open ? "bg-[rgba(14,11,8,.78)] shadow-[0_20px_60px_-20px_rgba(0,0,0,.8)]" : ""
             }`}
           >
@@ -83,7 +83,7 @@ export function SiteNav({ status, phone, phoneLabel }: { status: ReactNode; phon
               <Brand />
             </a>
 
-            <ul className="hidden items-center gap-1 font-display text-sm font-medium md:flex">
+            <ul className="hidden items-center gap-1 text-sm font-medium md:flex">
               {LINKS.map((l) => (
                 <li key={l.href}>
                   <a
@@ -103,9 +103,9 @@ export function SiteNav({ status, phone, phoneLabel }: { status: ReactNode; phon
               <Link
                 href="/rendeles"
                 data-ripple
-                className="btn btn-fire hidden items-center gap-1.5 rounded-xl px-4 py-2.5 font-display text-sm font-semibold text-ink sm:inline-flex"
+                className="btn btn-fire hidden items-center gap-1.5 rounded-xl px-4 py-2.5 text-sm font-semibold text-ink sm:inline-flex"
               >
-                Rendelj online <ArrowUpRight className="size-4" aria-hidden />
+                Rendelés <ArrowUpRight className="size-4" aria-hidden />
               </Link>
               <button
                 onClick={() => setOpen((o) => !o)}
@@ -130,7 +130,7 @@ export function SiteNav({ status, phone, phoneLabel }: { status: ReactNode; phon
         }`}
       >
         <div className="flex h-full flex-col justify-between px-6 pt-28 pb-10">
-          <ul className="space-y-2 font-display text-4xl font-semibold text-white">
+          <ul className="space-y-2 text-4xl font-semibold text-white">
             {LINKS.map((l, i) => (
               <li key={l.href}>
                 <a
@@ -152,11 +152,11 @@ export function SiteNav({ status, phone, phoneLabel }: { status: ReactNode; phon
             <Link
               href="/rendeles"
               data-ripple
-              className="btn btn-fire flex w-full items-center justify-center gap-2 rounded-2xl py-4 font-display text-lg font-semibold text-ink"
+              className="btn btn-fire flex w-full items-center justify-center gap-2 rounded-2xl py-4 text-lg font-semibold text-ink"
             >
-              Rendelj online <ArrowUpRight className="size-5" aria-hidden />
+              {orderLabel} <ArrowUpRight className="size-5" aria-hidden />
             </Link>
-            <a href={`tel:${phone}`} className="flex w-full items-center justify-center gap-2 rounded-2xl border border-white/10 py-4 font-display text-lg text-white">
+            <a href={`tel:${phone}`} className="flex w-full items-center justify-center gap-2 rounded-2xl border border-white/10 py-4 text-lg text-white">
               <Phone className="size-5" aria-hidden /> {phoneLabel}
             </a>
           </div>
@@ -169,11 +169,11 @@ export function SiteNav({ status, phone, phoneLabel }: { status: ReactNode; phon
         data-ripple
         tabIndex={pastHero && !open ? 0 : -1}
         aria-hidden={!(pastHero && !open)}
-        className={`btn btn-fire fixed inset-x-4 bottom-4 z-40 flex items-center justify-center gap-2 rounded-2xl py-4 font-display font-semibold text-ink transition-all duration-500 sm:hidden ${
+        className={`btn btn-fire fixed inset-x-4 bottom-4 z-40 flex items-center justify-center gap-2 rounded-2xl py-4 font-semibold text-ink transition-all duration-500 sm:hidden ${
           pastHero && !open ? "translate-y-0 opacity-100" : "pointer-events-none translate-y-24 opacity-0"
         }`}
       >
-        <ShoppingBag className="size-5" aria-hidden /> Rendelj online
+        <ShoppingBag className="size-5" aria-hidden /> {orderLabel}
       </Link>
     </>
   );

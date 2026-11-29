@@ -158,7 +158,7 @@ export async function Delivery() {
     <div className="mx-auto grid max-w-6xl gap-6 px-4 lg:grid-cols-[1.15fr_.85fr]">
       <div data-reveal="left" className="glow-card glass relative overflow-hidden rounded-[2rem] p-7 sm:p-10">
         <p className="font-display text-sm font-semibold tracking-[.3em] text-ember uppercase">Szállítás</p>
-        <h2 className="mt-4 font-display text-3xl font-bold tracking-[-.03em] text-white sm:text-4xl">Monor és környéke.</h2>
+        <h2 className="mt-4 rune text-3xl text-white sm:text-4xl">Monor és környéke.</h2>
         <p className="mt-3 text-mute">{minimum} A díjat a pénztár a címed alapján automatikusan számolja.</p>
 
         <ul className="mt-8 divide-y divide-white/5">
@@ -206,7 +206,7 @@ export async function Delivery() {
       <div data-reveal="right" className="flex flex-col gap-6">
         <div className="glow-card glass rounded-[2rem] p-7 sm:p-8">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <h3 className="font-display text-xl font-semibold text-white">Nyitvatartás</h3>
+            <h3 className="rune text-xl text-white">Nyitvatartás</h3>
             <Pill open={state.open}>{statusText(state, openingHours, now)}</Pill>
           </div>
           <ul className="mt-5 space-y-1 text-sm">

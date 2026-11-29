@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowUpRight, Flame, Menu, Phone, ShoppingBag, X } from "lucide-react";
+import { ArrowUpRight, Menu, Phone, ShoppingBag, X } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState, type ReactNode } from "react";
 
@@ -11,10 +11,26 @@ const LINKS = [
   { href: "#szallitas", label: "Szállítás" },
 ];
 
-export function Logo() {
+export function Logo({ className = "size-10" }: { className?: string }) {
   return (
-    <span className="grid size-9 place-items-center rounded-xl bg-gradient-to-br from-flame via-ember to-chili shadow-[0_6px_24px_-6px_rgba(255,122,26,.8)] transition-transform duration-500 group-hover:-rotate-8 group-hover:scale-105">
-      <Flame className="size-5 text-ink" strokeWidth={2.4} aria-hidden />
+    // eslint-disable-next-line @next/next/no-img-element
+    <img src="/brand/emblem.png" alt="" width={320} height={314} className={`${className} object-contain transition-transform duration-500 group-hover:scale-105`} />
+  );
+}
+
+/** Emblem + "ERDEN'S KEBAB" lettering from the logo. */
+export function Brand({ size = "nav" }: { size?: "nav" | "footer" }) {
+  return (
+    <span className="flex items-center gap-3">
+      <Logo className={size === "nav" ? "size-9" : "size-12"} />
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img
+        src="/brand/wordmark.png"
+        alt="Erden's Kebab"
+        width={900}
+        height={150}
+        className={size === "nav" ? "h-[15px] w-auto sm:h-[18px]" : "h-5 w-auto"}
+      />
     </span>
   );
 }
@@ -63,11 +79,8 @@ export function SiteNav({ status, phone, phoneLabel }: { status: ReactNode; phon
               scrolled || open ? "bg-[rgba(14,11,8,.78)] shadow-[0_20px_60px_-20px_rgba(0,0,0,.8)]" : ""
             }`}
           >
-            <a href="#top" className="group flex items-center gap-2.5" aria-label="Erden's Kebab – az oldal teteje">
-              <Logo />
-              <span className="font-display text-lg font-bold tracking-[.18em] text-white uppercase">
-                Erden&apos;s<span className="ml-1.5 hidden text-xs font-medium tracking-[.3em] text-mute sm:inline">Kebab</span>
-              </span>
+            <a href="#top" className="group" aria-label="Erden's Kebab – az oldal teteje">
+              <Brand />
             </a>
 
             <ul className="hidden items-center gap-1 font-display text-sm font-medium md:flex">

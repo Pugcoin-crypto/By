@@ -94,7 +94,7 @@ export function MenuShowcase({ tabs, intro }: { tabs: ShowcaseTab[]; intro: Reac
             className={`tilt glow-card glass group flex flex-col rounded-3xl p-6 ${it.available ? "" : "opacity-60"}`}
           >
             <div className="flex items-start justify-between gap-3">
-              <span className="relative block size-24 shrink-0 overflow-hidden rounded-2xl bg-white/5 shadow-[0_14px_40px_-14px_rgba(255,122,26,.55)] ring-1 ring-white/10">
+              <span className="relative block size-24 shrink-0 overflow-hidden rounded-2xl bg-white/5 shadow-[0_14px_40px_-14px_rgba(210,191,166,.55)] ring-1 ring-white/10">
                 {it.photo && (
                   // eslint-disable-next-line @next/next/no-img-element
                   <img src={it.photo} alt={it.name} loading="lazy" width={96} height={96} className="size-full object-cover transition-transform duration-700 group-hover:scale-110" />

@@ -76,7 +76,12 @@ export function OrderMenu() {
         <Link href="/" className="text-sm text-text-custom-2 hover:text-white">
           ← Főoldal
         </Link>
-        <h1 className="mt-3 text-3xl font-bold tracking-wide uppercase">Erden&apos;s Kebab</h1>
+        <h1 className="mt-4 flex items-center gap-3">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/brand/emblem.png" alt="" width={320} height={314} className="size-12 object-contain" />
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/brand/wordmark.png" alt="Erden's Kebab" width={900} height={150} className="h-6 w-auto" />
+        </h1>
         <p className="mt-1 text-text-custom-2">Monor · Online rendelés</p>
 
         <div className="mt-4 grid grid-cols-2 gap-3 text-sm">

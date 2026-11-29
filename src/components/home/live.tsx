@@ -1,14 +1,14 @@
 import "server-only";
-import { Banknote, CreditCard, MapPin, Phone, Route } from "lucide-react";
+import { ArrowRight, Banknote, CreditCard, MapPin, Phone, Route } from "lucide-react";
+import Link from "next/link";
 import { connection } from "next/server";
 import { cache } from "react";
 import { localTime } from "@/lib/hours";
-import { DAY_NAMES, dayHoursText, openDayCount, statusText, summarizeHours, WEEK_ORDER } from "@/lib/hours-format";
+import { DAY_NAMES, dayHoursText, statusText, summarizeHours, WEEK_ORDER } from "@/lib/hours-format";
 import { formatHungarianPhone } from "@/lib/phone";
 import { productImage } from "@/lib/product-photos";
 import { getPublicMenu } from "@/server/public-menu";
-import { CountUp } from "./count-up";
-import { huf } from "./format";
+import { huf, productHref } from "./format";
 import { MenuShowcase, type ShowcaseTab } from "./menu-showcase";
 import type { ReactNode } from "react";
 
@@ -24,14 +24,20 @@ const loadHome = cache(async () => {
 });
 
 /** Categories shown on the home page, in this order, with shorter tab labels. */
-const SHOWCASE: Record<string, string> = {
-  "kebab-tal": "Kebab tál",
-  durum: "Dürüm",
-  pita: "Pita",
-  ropogos: "Ropogós",
-  baklava: "Baklava",
-  italok: "Italok",
-};
+const SHOWCASE: { id: string; label: string; categories: string[] }[] = [
+  { id: "kebab-tal", label: "Kebab tál", categories: ["kebab-tal"] },
+  { id: "durum", label: "Dürüm", categories: ["durum"] },
+  { id: "pita", label: "Pita", categories: ["pita"] },
+  { id: "ropogos", label: "Ropogós", categories: ["ropogos"] },
+  { id: "extrak", label: "Köretek, szószok", categories: ["koretek", "extrak", "szoszok"] },
+  { id: "baklava", label: "Baklava", categories: ["baklava"] },
+  { id: "italok", label: "Italok", categories: ["italok"] },
+];
+
+/** Dishes shown with photo and price in the hero. */
+const HERO_DISHES = ["sima-tal", "sima-durum", "chili-cheese-nuggets-tal", "pisztacias-baklava"];
+
+
 
 function Pill({ open, children }: { open: boolean; children: ReactNode }) {
   return (
@@ -55,57 +61,114 @@ export function StatusPillFallback() {
   );
 }
 
-export async function HeroStats() {
+const minPrice = (menu: Awaited<ReturnType<typeof getPublicMenu>>, categoryId: string) => {
+  const prices = menu.products.filter((p) => p.categoryId === categoryId && p.available).map((p) => p.price);
+  return prices.length ? Math.min(...prices) : undefined;
+};
+
+/** Hero lead: delivery time, starting prices, delivery fee and payment, all from live data. */
+export async function HeroLead() {
   const { menu } = await loadHome();
-  const [first] = summarizeHours(menu.store.openingHours);
-  const cut = first.lastIndexOf(" ");
   const free = menu.zones.find((z) => z.fee === 0);
-  const cheapest = [...menu.zones].sort((a, b) => a.fee - b.fee)[0];
-  const stats = [
-    { label: first.slice(0, cut), value: first.slice(cut + 1) },
-    free ? { label: `${free.city}ban`, value: "0 Ft szállítás" } : { label: "Szállítás", value: cheapest ? `${huf(cheapest.fee)}-tól` : "Átvétel" },
-    { label: "Átlagosan", value: `~${(free ?? cheapest)?.etaMinutes ?? 40} perc` },
-  ];
-  return <StatsList stats={stats} />;
-}
-
-export function HeroStatsFallback() {
-  return <StatsList stats={[{ label: "Nyitvatartás", value: "…" }, { label: "Szállítás", value: "…" }, { label: "Átlagosan", value: "…" }]} />;
-}
-
-function StatsList({ stats }: { stats: { label: string; value: string }[] }) {
+  const eta = (free ?? menu.zones[0])?.etaMinutes ?? 40;
+  const durum = minPrice(menu, "durum");
+  const tal = minPrice(menu, "kebab-tal");
+  const prices = [durum && `Dürüm ${huf(durum)}-tól`, tal && `tál ${huf(tal)}-tól`].filter(Boolean).join(", ");
   return (
-    <dl className="rise mt-12 grid max-w-lg grid-cols-3 gap-3 border-t border-white/10 pt-8 sm:gap-4" style={{ "--d": "320ms" } as React.CSSProperties}>
-      {stats.map((s) => (
-        <div key={s.label}>
-          <dt className="text-xs tracking-widest text-mute uppercase">{s.label}</dt>
-          <dd className="mt-1 font-display text-base font-semibold whitespace-nowrap text-white sm:text-xl">{s.value}</dd>
-        </div>
+    <p style={{ "--d": "160ms" } as React.CSSProperties} className="rise mt-6 max-w-xl text-lg leading-relaxed text-mute sm:text-xl">
+      <span className="font-semibold text-white">Kb. {eta} perc alatt nálad.</span> {prices && `${prices}.`}{" "}
+      {free && `${free.city === "Monor" ? "Monoron" : free.city} belül ingyen szállítunk, `}fizetés készpénzzel vagy kártyával a futárnál.
+    </p>
+  );
+}
+
+export function HeroLeadFallback() {
+  return (
+    <p className="mt-6 max-w-xl text-lg leading-relaxed text-mute sm:text-xl">
+      Monoron belül ingyen szállítunk, fizetés készpénzzel vagy kártyával a futárnál.
+    </p>
+  );
+}
+
+/** Note under the hero buttons while the shop is closed, so nobody is surprised on the ordering page. */
+export async function HeroClosedNote() {
+  const { menu } = await loadHome();
+  if (menu.store.state.open) return null;
+  return (
+    <p role="status" className="mt-4 flex items-center gap-2 text-sm text-tertiary">
+      <span className="size-2 rounded-full bg-red-400" aria-hidden />
+      Most nem fogadunk rendelést, de az étlapot addig is megnézheted.
+    </p>
+  );
+}
+
+/** Four dishes with photo and price; each opens the dish on the ordering page. */
+export async function HeroDishes() {
+  const { menu } = await loadHome();
+  const dishes = HERO_DISHES.map((id) => menu.products.find((p) => p.id === id)).filter((p) => p && productImage(p));
+  return (
+    <ul className="grid grid-cols-2 gap-3 sm:gap-4">
+      {dishes.map((p, i) => (
+        <li key={p!.id} className="rise" style={{ "--d": `${200 + i * 80}ms` } as React.CSSProperties}>
+          <Link
+            href={productHref(p!.id)}
+            className="group block overflow-hidden rounded-3xl border border-white/10 bg-white/[.04] transition hover:border-tertiary/40"
+          >
+            <span className="block aspect-square overflow-hidden">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={productImage(p!)}
+                alt={p!.name}
+                width={222}
+                height={222}
+                fetchPriority={i < 2 ? "high" : "auto"}
+                className="size-full object-cover transition-transform duration-500 group-hover:scale-105"
+              />
+            </span>
+            <span className="flex items-center justify-between gap-2 px-3 py-3 sm:px-4">
+              <span className="min-w-0">
+                <span className="block truncate text-sm font-semibold text-white sm:text-base">{p!.name}</span>
+                <span className="block text-sm text-tertiary">{huf(p!.price)}</span>
+              </span>
+              <ArrowRight className="size-4 shrink-0 text-mute transition group-hover:translate-x-0.5 group-hover:text-white" aria-hidden />
+            </span>
+          </Link>
+        </li>
       ))}
-    </dl>
+    </ul>
+  );
+}
+
+export function HeroDishesFallback() {
+  return (
+    <div className="grid grid-cols-2 gap-3 sm:gap-4" aria-busy="true">
+      {Array.from({ length: 4 }, (_, i) => (
+        <div key={i} className="aspect-[4/5] animate-pulse rounded-3xl bg-white/[.04]" />
+      ))}
+    </div>
   );
 }
 
 export async function LiveMenu({ intro }: { intro: ReactNode }) {
   const { menu } = await loadHome();
-  const tabs: ShowcaseTab[] = Object.entries(SHOWCASE)
-    .map(([id, label]) => ({
-      id,
-      label: menu.categories.find((c) => c.id === id) ? label : "",
-      items: menu.products
-        .filter((p) => p.categoryId === id)
-        .sort((a, b) => a.sortOrder - b.sortOrder)
-        .map((p) => ({
-          id: p.id,
-          name: p.name,
-          description: p.description,
-          price: p.price,
-          badges: p.badges,
-          available: p.available,
-          photo: productImage(p),
-        })),
-    }))
-    .filter((t) => t.label && t.items.length > 0);
+  const active = new Set(menu.categories.map((c) => c.id));
+  const order = new Map(menu.categories.map((c) => [c.id, c.sortOrder]));
+  const tabs: ShowcaseTab[] = SHOWCASE.map((t) => ({
+    id: t.id,
+    label: t.label,
+    items: menu.products
+      .filter((p) => t.categories.includes(p.categoryId) && active.has(p.categoryId))
+      .sort((a, b) => (order.get(a.categoryId) ?? 0) - (order.get(b.categoryId) ?? 0) || a.sortOrder - b.sortOrder)
+      .map((p) => ({
+        id: p.id,
+        name: p.name,
+        description: p.description,
+        price: p.price,
+        badges: p.badges,
+        available: p.available,
+        photo: productImage(p),
+      })),
+  })).filter((t) => t.items.length > 0);
   return <MenuShowcase tabs={tabs} intro={intro} />;
 }
 
@@ -122,31 +185,6 @@ export function LiveMenuFallback({ intro }: { intro: ReactNode }) {
   );
 }
 
-export async function Stats() {
-  const { menu } = await loadHome();
-  const free = menu.zones.find((z) => z.fee === 0);
-  const items = [
-    { value: menu.products.filter((p) => p.available).length, suffix: "+", label: "tétel az étlapon" },
-    { value: menu.zones.length, label: "településre szállítunk" },
-    { value: free ? 0 : Math.min(...menu.zones.map((z) => z.fee)), unit: "Ft", label: free ? `szállítás ${free.city}ban` : "legolcsóbb szállítás" },
-    { value: openDayCount(menu.store.openingHours), suffix: "/7", label: "nap nyitva" },
-  ];
-  return (
-    <dl className="relative grid grid-cols-2 gap-y-10 lg:grid-cols-4">
-      {items.map((s) => (
-        <div key={s.label} className="flex flex-col-reverse text-center">
-          <dt className="mt-2 text-sm tracking-widest text-mute uppercase">{s.label}</dt>
-          <dd className="font-display text-5xl font-bold tracking-tight text-white sm:text-6xl">
-            <CountUp value={s.value} />
-            {s.suffix && <span className="text-ember">{s.suffix}</span>}
-            {s.unit && <span className="ml-1 text-3xl text-ember">{s.unit}</span>}
-          </dd>
-        </div>
-      ))}
-    </dl>
-  );
-}
-
 export async function Delivery() {
   const { menu, now } = await loadHome();
   const byFee = new Map<number, string[]>();
@@ -157,7 +195,7 @@ export async function Delivery() {
   return (
     <div className="mx-auto grid max-w-6xl gap-6 px-4 lg:grid-cols-[1.15fr_.85fr]">
       <div data-reveal="left" className="glow-card glass relative overflow-hidden rounded-[2rem] p-7 sm:p-10">
-        <p className="font-display text-sm font-semibold tracking-[.3em] text-ember uppercase">Szállítás</p>
+        <p className="text-sm font-semibold tracking-[.3em] text-ember uppercase">Szállítás</p>
         <h2 className="mt-4 rune text-3xl text-white sm:text-4xl">Monor és környéke.</h2>
         <p className="mt-3 text-mute">{minimum} A díjat a pénztár a címed alapján automatikusan számolja.</p>
 
@@ -171,7 +209,7 @@ export async function Delivery() {
                   {fee === 0 ? <MapPin className="size-4" aria-hidden /> : <Route className="size-4" aria-hidden />}
                 </span>
                 {cities.length === 1 ? (
-                  <span className="self-center font-display text-lg font-semibold text-white">{cities[0]}</span>
+                  <span className="self-center text-lg font-semibold text-white">{cities[0]}</span>
                 ) : (
                   <span className="flex flex-wrap gap-2">
                     {cities.map((c) => (
@@ -183,7 +221,7 @@ export async function Delivery() {
                 )}
               </span>
               <span
-                className={`shrink-0 rounded-full px-3 py-1 font-display text-sm font-semibold whitespace-nowrap ${fee === 0 ? "bg-emerald-400/10 text-emerald-300" : "bg-ember/10 text-flame"}`}
+                className={`shrink-0 rounded-full px-3 py-1 text-sm font-semibold whitespace-nowrap ${fee === 0 ? "bg-emerald-400/10 text-emerald-300" : "bg-ember/10 text-flame"}`}
               >
                 {fee === 0 ? "Ingyenes" : huf(fee)}
               </span>
@@ -219,7 +257,7 @@ export async function Delivery() {
                   {DAY_NAMES[d]}
                   {d === now.weekday && <span className="ml-2 text-[11px] text-flame">ma</span>}
                 </span>
-                <span className="font-display tabular-nums">{dayHoursText(openingHours, d).replaceAll("–", " – ")}</span>
+                <span className="tabular-nums">{dayHoursText(openingHours, d).replaceAll("–", " – ")}</span>
               </li>
             ))}
           </ul>
@@ -230,7 +268,7 @@ export async function Delivery() {
         >
           <span>
             <span className="block text-xs tracking-widest text-mute uppercase">Inkább telefonálnál?</span>
-            <span className="mt-1 block font-display text-2xl font-semibold text-white">{formatHungarianPhone(phone)}</span>
+            <span className="mt-1 block text-2xl font-semibold text-white">{formatHungarianPhone(phone)}</span>
           </span>
           <span className="grid size-12 place-items-center rounded-2xl bg-gradient-to-br from-flame to-ember text-ink transition-transform duration-500 group-hover:scale-110 group-hover:rotate-12">
             <Phone className="size-5" aria-hidden />

@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { MedievalSharp, Montserrat, Outfit } from "next/font/google";
+import { MedievalSharp, Montserrat } from "next/font/google";
 import "./globals.css";
 
 const montserrat = Montserrat({
@@ -8,11 +8,6 @@ const montserrat = Montserrat({
   weight: ["400", "500", "700"],
 });
 
-const outfit = Outfit({
-  variable: "--font-outfit",
-  subsets: ["latin", "latin-ext"],
-  weight: ["400", "500", "600", "700"],
-});
 
 // Rune-like display face for headings, close to the logo's lettering.
 const rune = MedievalSharp({
@@ -32,7 +27,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="hu" className={`${montserrat.variable} ${outfit.variable} ${rune.variable} h-full antialiased`}>
+    <html lang="hu" className={`${montserrat.variable} ${rune.variable} h-full antialiased`}>
       <body className="min-h-full flex flex-col font-sans">{children}</body>
     </html>
   );

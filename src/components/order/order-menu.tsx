@@ -30,6 +30,17 @@ export function OrderMenu() {
   // eslint-disable-next-line react-hooks/set-state-in-effect -- reads localStorage after hydration
   useEffect(() => setLastOrder(readLastOrder()), []);
 
+  // "/rendeles?termek=<id>" (from the home page) opens that product right away.
+  useEffect(() => {
+    const id = new URLSearchParams(location.search).get("termek");
+    const product = id && menu.products.find((p) => p.id === id && p.available);
+    if (!product) return;
+    document.getElementById(`kat-${product.categoryId}`)?.scrollIntoView({ block: "start" });
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- reads the URL after hydration
+    setOpenProduct(product);
+    history.replaceState(null, "", location.pathname);
+  }, [menu.products]);
+
   const sections = useMemo(() => {
     const q = fold(deferredQuery.trim());
     return menu.categories
@@ -73,7 +84,7 @@ export function OrderMenu() {
     <div className="mx-auto w-full max-w-3xl pb-32">
       {/* Header */}
       <header className="px-4 pt-8">
-        <p className="inline-flex items-center gap-3 font-display text-xs font-semibold tracking-[.3em] text-ember uppercase">
+        <p className="inline-flex items-center gap-3 text-xs font-semibold tracking-[.3em] text-ember uppercase">
           <span aria-hidden className="size-1.5 rotate-45 bg-ember" />
           Online rendelés · Monor
           <span aria-hidden className="size-1.5 rotate-45 bg-ember" />

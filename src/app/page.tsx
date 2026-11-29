@@ -1,4 +1,4 @@
-import { ArrowRight, ArrowUp, Beef, Clock, Droplets, Leaf, MapPin, Phone, Radar, SlidersHorizontal, Sparkle, Wallet } from "lucide-react";
+import { ArrowRight, ArrowUp, Beef, Clock, Droplets, Leaf, MapPin, Phone, Radar, SlidersHorizontal, Sparkle, Star, Wallet } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense, type CSSProperties, type ReactNode } from "react";
@@ -19,6 +19,7 @@ import {
 } from "@/components/home/live";
 import { MarqueeToggle } from "@/components/home/marquee-toggle";
 import { Brand, SiteNav } from "@/components/home/site-nav";
+import { ADDRESS, GOOGLE_RATING, MAPS_URL } from "@/lib/business";
 import { seedSettings } from "@/lib/menu-seed";
 import { formatHungarianPhone } from "@/lib/phone";
 
@@ -106,6 +107,22 @@ export default function Home() {
               <Suspense fallback={null}>
                 <HeroClosedNote />
               </Suspense>
+              <a
+                href={MAPS_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                style={d(320)}
+                className="rise mt-6 inline-flex w-fit items-center gap-3 rounded-2xl border border-white/10 bg-white/[.03] px-4 py-2.5 text-sm text-tertiary transition hover:border-white/25 hover:text-white"
+              >
+                <span className="flex gap-0.5 text-flame" aria-hidden>
+                  {Array.from({ length: 5 }, (_, i) => (
+                    <Star key={i} className="size-4 fill-current" />
+                  ))}
+                </span>
+                <span>
+                  <strong className="font-semibold text-white">{GOOGLE_RATING.score}</strong> · {GOOGLE_RATING.count} értékelés a Google-on
+                </span>
+              </a>
             </div>
 
             <Suspense fallback={<HeroDishesFallback />}>
@@ -258,8 +275,15 @@ export default function Home() {
           <div>
             <h2 className="rune text-base tracking-[.15em] text-white">Kapcsolat</h2>
             <ul className="mt-4 space-y-2.5 text-sm text-mute">
-              <li className="flex items-center gap-2">
-                <MapPin className="size-4 shrink-0 text-secondary" aria-hidden /> Monor
+              <li>
+                <a href={MAPS_URL} target="_blank" rel="noopener noreferrer" className="flex items-start gap-2 transition hover:text-white">
+                  <MapPin className="mt-0.5 size-4 shrink-0 text-secondary" aria-hidden /> {ADDRESS}
+                </a>
+              </li>
+              <li>
+                <a href={MAPS_URL} target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 transition hover:text-white">
+                  <Star className="size-4 shrink-0 fill-current text-secondary" aria-hidden /> {GOOGLE_RATING.score} · {GOOGLE_RATING.count} Google-értékelés
+                </a>
               </li>
               <li>
                 <a href={`tel:${PHONE}`} className="flex items-center gap-2 transition hover:text-white">

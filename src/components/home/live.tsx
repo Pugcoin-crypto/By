@@ -5,6 +5,7 @@ import { connection } from "next/server";
 import { cache } from "react";
 import { localTime } from "@/lib/hours";
 import { DAY_NAMES, dayHoursText, statusText, summarizeHours, WEEK_ORDER } from "@/lib/hours-format";
+import { ADDRESS_SHORT, MAPS_URL } from "@/lib/business";
 import { formatHungarianPhone } from "@/lib/phone";
 import { productImage } from "@/lib/product-photos";
 import { getPublicMenu } from "@/server/public-menu";
@@ -262,6 +263,20 @@ export async function Delivery() {
             ))}
           </ul>
         </div>
+        <a
+          href={MAPS_URL}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="glow-card glass group flex items-center justify-between rounded-[2rem] p-7 transition-transform duration-500 hover:-translate-y-1 sm:p-8"
+        >
+          <span>
+            <span className="block text-xs tracking-widest text-mute uppercase">Elvitelre is, itt vagyunk</span>
+            <span className="mt-1 block text-xl font-semibold text-white">{ADDRESS_SHORT}</span>
+          </span>
+          <span className="grid size-12 place-items-center rounded-2xl bg-white/10 text-flame transition-transform duration-500 group-hover:scale-110">
+            <MapPin className="size-5" aria-hidden />
+          </span>
+        </a>
         <a
           href={`tel:${phone}`}
           className="glow-card glass group flex items-center justify-between rounded-[2rem] p-7 transition-transform duration-500 hover:-translate-y-1 sm:p-8"

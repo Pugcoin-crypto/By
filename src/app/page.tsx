@@ -17,7 +17,6 @@ import {
   StatusPill,
   StatusPillFallback,
 } from "@/components/home/live";
-import { MarqueeToggle } from "@/components/home/marquee-toggle";
 import { Brand, SiteNav } from "@/components/home/site-nav";
 import { ADDRESS, GOOGLE_RATING, MAPS_URL } from "@/lib/business";
 import { seedSettings } from "@/lib/menu-seed";
@@ -132,7 +131,7 @@ export default function Home() {
         </section>
 
         {/* ------------------------------------------------------------ marquee */}
-        <div className="marquee-wrap relative border-y border-white/5 bg-coal/60 py-4">
+        <div className="border-y border-white/5 bg-coal/60 py-4">
           <div aria-hidden className="marquee overflow-hidden">
             <div className="marquee-track rune flex w-max items-center gap-10 text-2xl whitespace-nowrap text-white/80 sm:text-3xl">
               {[...MARQUEE, ...MARQUEE].map((w, i) => (
@@ -143,7 +142,6 @@ export default function Home() {
               ))}
             </div>
           </div>
-          <MarqueeToggle />
         </div>
 
         {/* ------------------------------------------------------------ menu */}

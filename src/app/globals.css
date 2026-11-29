@@ -130,7 +130,6 @@ html {
 
 .marquee { mask-image: linear-gradient(90deg, transparent, #000 10%, #000 90%, transparent); }
 .marquee-track { animation: marquee 38s linear infinite; }
-.marquee-wrap:has([data-paused]) .marquee-track { animation-play-state: paused; }
 @keyframes marquee { to { transform: translateX(-50%); } }
 
 .steam { position: absolute; width: 10px; height: 60px; border-radius: 9999px; background: linear-gradient(to top, rgba(255, 255, 255, 0.35), transparent); filter: blur(6px); animation: steam 3.6s ease-in-out infinite; opacity: 0; }

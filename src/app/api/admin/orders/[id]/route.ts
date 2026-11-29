@@ -1,6 +1,6 @@
 import { orderActionSchema } from "@/lib/admin-schemas";
 import { requireStaff } from "@/server/admin-auth";
-import { changeOrderStatus, setOrderEta } from "@/server/admin-orders";
+import { changeOrderStatus, setOrderCourier, setOrderEta } from "@/server/admin-orders";
 import { getStore } from "@/server/store";
 import { parseBody } from "../../_util";
 
@@ -22,6 +22,8 @@ export async function POST(request: Request, ctx: RouteContext<"/api/admin/order
   const result =
     body.action === "status"
       ? await changeOrderStatus(store, id, body, auth.email || auth.uid)
-      : await setOrderEta(store, id, body.etaMinutes);
+      : body.action === "courier"
+        ? await setOrderCourier(store, id, body.courier)
+        : await setOrderEta(store, id, body.etaMinutes);
   return result.ok ? Response.json(result.order) : Response.json({ error: result.error }, { status: result.status });
 }

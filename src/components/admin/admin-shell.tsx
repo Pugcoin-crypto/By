@@ -14,6 +14,7 @@ const NAV = [
   { href: "/admin/etlap", label: "Étlap", admin: false },
   { href: "/admin/opciok", label: "Opciók", admin: true },
   { href: "/admin/beallitasok", label: "Beállítások", admin: true },
+  { href: "/admin/elszamolas", label: "Elszámolás", admin: true },
   { href: "/admin/statisztika", label: "Statisztika", admin: true },
   { href: "/admin/szemelyzet", label: "Személyzet", admin: true },
 ];

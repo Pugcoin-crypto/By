@@ -83,6 +83,8 @@ export interface StoreSettings {
   minOrderValue: number;
   defaultEtaMinutes: number;
   pickupEtaMinutes: number;
+  /** Courier names the admin picks from when an order leaves the shop. */
+  couriers?: string[];
 }
 
 export interface DeliveryZone {
@@ -176,6 +178,11 @@ export interface Order {
   rejectReason?: string;
   statusHistory: StatusChange[];
   createdAt: string;
+  /** Who took the order out (delivery only). */
+  courier?: string;
+  /** Set when the courier's cash for the day was handed in. */
+  settledAt?: string;
+  settledBy?: string;
 }
 
 /** The public, PII-free view a customer sees on the tracking page. */

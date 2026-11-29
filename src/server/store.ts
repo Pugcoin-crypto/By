@@ -14,6 +14,9 @@ export interface OrderPatch {
   rejectReason?: string;
   paymentStatus?: Order["paymentStatus"];
   statusHistory?: Order["statusHistory"];
+  courier?: string;
+  settledAt?: string;
+  settledBy?: string;
 }
 
 export interface Store {

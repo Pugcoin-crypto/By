@@ -40,5 +40,9 @@ service cloud.firestore {
 
     match /dailyStats/{day} { allow read: if isAdmin(); allow write: if false; }
     match /counters/{id}    { allow read, write: if false; }
+
+    // Phone notifications: server only (VAPID private key, device endpoints).
+    match /private/{id}           { allow read, write: if false; }
+    match /pushSubscriptions/{id} { allow read, write: if false; }
   }
 }

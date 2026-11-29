@@ -48,8 +48,11 @@ export function LoginForm() {
   return (
     <form onSubmit={submit} className="grid w-full max-w-sm gap-4 rounded-card bg-surface p-6">
       <div>
-        <h1 className="text-2xl font-bold uppercase">Erden&apos;s Kebab</h1>
-        <p className="text-text-custom-2">Személyzeti belépés</p>
+        <h1>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/brand/wordmark.png" alt="Erden's Kebab" width={900} height={150} className="h-6 w-auto" />
+        </h1>
+        <p className="mt-2 text-text-custom-2">Személyzeti belépés</p>
       </div>
       {firebase && (
         <label className="grid gap-1.5">

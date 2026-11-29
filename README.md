@@ -62,9 +62,9 @@ további admin/személyzet: `npm run create-admin -- email@pelda.hu [--staff]` v
 
 A `staff` szerepkör rendeléseket kezelhet, terméket elfogyottra állíthat és szüneteltetheti a rendelésfogadást; minden mást csak az `admin` módosíthat.
 
-## Üzleti szabályok (2026-11-27)
+## Üzleti szabályok (2026-11-29)
 
-- Nyitvatartás minden nap 10:30–20:00 (Europe/Budapest).
+- Nyitvatartás hétfőtől szombatig 10:30–20:00, vasárnap zárva (Europe/Budapest). A seed így tölti fel; élesben az admin Beállítások oldalán állítható.
 - Szállítás: Monor ingyenes; Monorierdő, Vasad, Csévharaszt, Péteri, Gomba, Bénye 800 Ft. Minimum rendelés nincs (állítható).
 - Borjúhús +500 Ft; extra csirkehús +990 Ft, extra borjúhús +1 200 Ft.
 - Zöldség (saláta, répa, lilakáposzta, hagyma) és alap szósz (fokhagymás, csípős) alapból benne, egyenként kivehető.

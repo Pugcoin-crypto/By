@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import { cart } from "@/lib/client/cart-store";
 import { defaultSelections, formatHuf, priceLine, PricingError } from "@/lib/pricing";
 import type { ModifierGroup, Product } from "@/lib/types";
+import { productImage } from "@/lib/product-photos";
 import { Badges } from "./badges";
 import { CheckIcon } from "./icons";
 import { useMenu } from "./menu-context";
@@ -14,6 +15,7 @@ export function ProductSheet({ product, onClose, onAdded }: { product: Product; 
   const [selections, setSelections] = useState(() => defaultSelections(product, index));
   const [quantity, setQuantity] = useState(1);
   const [attempted, setAttempted] = useState(false);
+  const photo = productImage(product);
   const groups = product.modifierGroupIds.map((id) => index.groups.get(id)).filter((g): g is ModifierGroup => !!g);
 
   const result = useMemo(() => {
@@ -65,9 +67,14 @@ export function ProductSheet({ product, onClose, onAdded }: { product: Product; 
         </div>
       }
     >
-      {product.imageUrl && (
+      {product.imageUrl ? (
         // eslint-disable-next-line @next/next/no-img-element
         <img src={product.imageUrl} alt="" className="mb-4 aspect-[16/9] w-full rounded-card object-cover" />
+      ) : (
+        photo && (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={photo} alt="" className="mx-auto mb-4 size-44 rounded-card object-cover" />
+        )
       )}
       {product.description && <p className="text-white/70">{product.description}</p>}
       <div className="mt-3 flex items-center gap-3">

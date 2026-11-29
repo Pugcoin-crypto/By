@@ -278,6 +278,7 @@ export const seedCatalog: Catalog = { categories, products, modifierGroups };
 // ---------------------------------------------------------------- settings
 
 const day = { intervals: [{ open: "10:30", close: "20:00" }] };
+const closed = { intervals: [] };
 
 export const seedSettings: StoreSettings = {
   name: "Erden's Kebab · Monor",
@@ -285,7 +286,7 @@ export const seedSettings: StoreSettings = {
   address: "Monor",
   timezone: "Europe/Budapest",
   acceptingOrders: true,
-  openingHours: [day, day, day, day, day, day, day],
+  openingHours: [closed, day, day, day, day, day, day], // index 0 = Sunday (closed)
   minOrderValue: 0,
   defaultEtaMinutes: 40,
   pickupEtaMinutes: 20,

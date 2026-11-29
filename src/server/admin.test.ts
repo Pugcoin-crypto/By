@@ -1,7 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { seedCatalog, seedSettings, seedZones } from "@/lib/menu-seed";
 import { buildStats } from "@/lib/stats";
-import { changeOrderStatus, setOrderEta } from "./admin-orders";
+import { settlementDay } from "@/lib/settlement";
+import { changeOrderStatus, setOrderCourier, setOrderEta, settleCourierDay } from "./admin-orders";
 import { placeOrder } from "./place-order";
 import type { Store } from "./store";
 import { createMemoryStore } from "./store-memory";
@@ -101,5 +102,51 @@ describe("dev admin session", () => {
     expect(await verifySession(`${payload}.AAAA`)).toBeNull();
     expect(await verifySession(undefined)).toBeNull();
     vi.unstubAllEnvs();
+  });
+});
+
+describe("courier settlement", () => {
+  async function deliver(courier: string | undefined, payment: "cash" | "card_on_delivery", finish = true) {
+    const o = await newOrder({ ...order, paymentMethod: payment });
+    await changeOrderStatus(store, o.id, { from: "new", to: "accepted", etaMinutes: 30 }, "pult", NOW);
+    await changeOrderStatus(store, o.id, { from: "accepted", to: "on_the_way", courier }, "pult", NOW);
+    if (finish) await changeOrderStatus(store, o.id, { from: "on_the_way", to: "completed" }, "pult", NOW);
+    return (await store.getOrder(o.id))!;
+  }
+
+  it("records the courier and totals cash vs card per courier for the day", async () => {
+    const a = await deliver("Peti", "cash");
+    await deliver("Peti", "card_on_delivery");
+    await deliver("Zoli", "cash");
+    await deliver(undefined, "cash");
+    expect(a.courier).toBe("Peti");
+
+    const day = settlementDay(await store.listOrdersSince("2026-11-26T00:00:00Z"), "2026-11-27");
+    expect(day.couriers.map((c) => c.name)).toEqual(["Peti", "Zoli", ""]);
+    const peti = day.couriers[0];
+    expect(peti.delivered).toHaveLength(2);
+    expect(peti.cash).toBe(a.total);
+    expect(peti.card).toBe(peti.total - a.total);
+    expect(settlementDay(await store.listOrdersSince("2026-11-26T00:00:00Z"), "2026-11-28").couriers).toEqual([]);
+  });
+
+  it("refuses to settle while an order is still on the way, then settles and locks the courier", async () => {
+    const done = await deliver("Peti", "cash");
+    const open = await deliver("Peti", "cash", false);
+    const blocked = await settleCourierDay(store, "2026-11-27", "Peti", "admin");
+    expect(blocked.ok).toBe(false);
+
+    await changeOrderStatus(store, open.id, { from: "on_the_way", to: "completed" }, "pult", NOW);
+    const r = await settleCourierDay(store, "2026-11-27", "Peti", "admin");
+    expect(r).toEqual({ ok: true, settled: 2 });
+    const day = settlementDay(await store.listOrdersSince("2026-11-26T00:00:00Z"), "2026-11-27");
+    expect(day.couriers[0].settled).toBe(true);
+    expect((await setOrderCourier(store, done.id, "Zoli")).ok).toBe(false);
+  });
+
+  it("lets the courier be corrected before settlement", async () => {
+    const o = await deliver("Peti", "cash");
+    const r = await setOrderCourier(store, o.id, "Zoli");
+    expect(r.ok && r.order.courier).toBe("Zoli");
   });
 });

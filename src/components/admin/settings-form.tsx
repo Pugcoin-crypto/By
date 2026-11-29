@@ -32,6 +32,7 @@ export function SettingsForm({ settings, zones }: { settings: StoreSettings; zon
           minOrderValue: s.minOrderValue,
           defaultEtaMinutes: s.defaultEtaMinutes,
           pickupEtaMinutes: s.pickupEtaMinutes,
+          couriers: (s.couriers ?? []).map((c) => c.trim()).filter(Boolean),
         },
       });
       setStatus("Mentve");
@@ -83,6 +84,11 @@ export function SettingsForm({ settings, zones }: { settings: StoreSettings; zon
         <Row label="Elvitel elkészítési idő (perc)">
           <input type="number" min={5} value={s.pickupEtaMinutes} onChange={(e) => setS({ ...s, pickupEtaMinutes: Number(e.target.value) })} className={num} />
         </Row>
+      </Card>
+
+      <Card title="Futárok">
+        <p className="-mt-2 text-sm text-text-custom-2">Ha egy rendelés elindul, közülük választod ki, ki viszi. Az Elszámolás oldalon futáronként látod a napot.</p>
+        <CourierList couriers={s.couriers ?? []} onChange={(couriers) => setS({ ...s, couriers })} />
       </Card>
 
       <div className="mt-4 flex items-center gap-3">
@@ -153,5 +159,50 @@ function Row({ label, children }: { label: string; children: ReactNode }) {
       <span className="text-white/80">{label}</span>
       {children}
     </label>
+  );
+}
+
+function CourierList({ couriers, onChange }: { couriers: string[]; onChange: (c: string[]) => void }) {
+  const [name, setName] = useState("");
+  const add = () => {
+    const n = name.trim();
+    if (!n || couriers.some((c) => c.toLowerCase() === n.toLowerCase())) return;
+    onChange([...couriers, n]);
+    setName("");
+  };
+  return (
+    <div className="grid gap-3">
+      {couriers.length > 0 && (
+        <ul className="flex flex-wrap gap-2">
+          {couriers.map((c) => (
+            <li key={c} className="flex items-center gap-1 rounded-full bg-surface-2 py-1 pr-1 pl-4 text-sm">
+              {c}
+              <button
+                type="button"
+                onClick={() => onChange(couriers.filter((x) => x !== c))}
+                aria-label={`${c} törlése`}
+                className="grid size-8 place-items-center rounded-full text-white/60 hover:bg-white/10 hover:text-white"
+              >
+                ×
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+      <div className="flex gap-2">
+        <input
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+          onKeyDown={(e) => e.key === "Enter" && (e.preventDefault(), add())}
+          placeholder="Futár neve"
+          maxLength={40}
+          className="h-11 flex-1 rounded-button bg-surface-2 px-3"
+        />
+        <button type="button" onClick={add} className="h-11 rounded-button bg-surface-2 px-4 text-sm font-bold">
+          Hozzáadás
+        </button>
+      </div>
+      <p className="text-xs text-text-custom-2">A változás a lenti Mentés gombbal lesz végleges.</p>
+    </div>
   );
 }

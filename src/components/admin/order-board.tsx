@@ -5,7 +5,7 @@ import { getFirebaseApp } from "@/lib/client/firebase";
 import { nextStatuses, STATUS_LABELS_ADMIN } from "@/lib/order-status";
 import { formatHungarianPhone } from "@/lib/phone";
 import { describeModifiers, formatHuf } from "@/lib/pricing";
-import type { Order, OrderStatus } from "@/lib/types";
+import type { Order, OrderStatus, StoreSettings } from "@/lib/types";
 import { adminFetch } from "./api";
 
 const POLL_MS = 5000;
@@ -90,8 +90,32 @@ function beep(ctx: AudioContext) {
   }
 }
 
+const LAST_COURIER_KEY = "ek-last-courier";
+
+function readLastCourier(): string | null {
+  try {
+    return window.localStorage.getItem(LAST_COURIER_KEY);
+  } catch {
+    return null;
+  }
+}
+
+function rememberCourier(name: string) {
+  try {
+    window.localStorage.setItem(LAST_COURIER_KEY, name);
+  } catch {
+    /* private mode: nothing to remember */
+  }
+}
+
 export function OrderBoard() {
   const { orders, error, refresh, setOrders } = useLiveOrders();
+  const [couriers, setCouriers] = useState<string[]>([]);
+  useEffect(() => {
+    adminFetch<StoreSettings>("/api/admin/settings")
+      .then((s) => setCouriers(s.couriers ?? []))
+      .catch(() => {});
+  }, []);
   const [soundOn, setSoundOn] = useState(false);
   const [mobileColumn, setMobileColumn] = useState("new");
   const audio = useRef<AudioContext | null>(null);
@@ -172,7 +196,7 @@ export function OrderBoard() {
               <div className="grid gap-3">
                 {grouped[c.id].length === 0 && <p className="rounded-card border border-dashed border-white/10 p-6 text-center text-sm text-white/40">Nincs rendelés</p>}
                 {grouped[c.id].map((o) => (
-                  <OrderCard key={o.id} order={o} onChange={replace} onConflict={refresh} />
+                  <OrderCard key={o.id} order={o} couriers={couriers} onChange={replace} onConflict={refresh} />
                 ))}
               </div>
             </section>
@@ -183,8 +207,20 @@ export function OrderBoard() {
   );
 }
 
-function OrderCard({ order, onChange, onConflict }: { order: Order; onChange: (o: Order) => void; onConflict: () => void }) {
+function OrderCard({
+  order,
+  couriers,
+  onChange,
+  onConflict,
+}: {
+  order: Order;
+  couriers: string[];
+  onChange: (o: Order) => void;
+  onConflict: () => void;
+}) {
   const [eta, setEta] = useState(order.etaMinutes);
+  const [courier, setCourier] = useState<string | null>(null);
+  const [editingCourier, setEditingCourier] = useState(false);
   const [busy, setBusy] = useState(false);
   const [rejecting, setRejecting] = useState(false);
   const [reason, setReason] = useState("");
@@ -193,6 +229,10 @@ function OrderCard({ order, onChange, onConflict }: { order: Order; onChange: (o
   const forward = nextStatuses(order.status, order.fulfillment).filter((s) => s !== "rejected")[0];
   const canReject = nextStatuses(order.status, order.fulfillment).includes("rejected");
   const closed = order.status === "completed" || order.status === "rejected";
+  const pickingCourier = forward === "on_the_way" && couriers.length > 0;
+  const chosenCourier = courier ?? (pickingCourier ? (couriers.find((c) => c === readLastCourier()) ?? (couriers.length === 1 ? couriers[0] : null)) : null);
+  const canChangeCourier =
+    order.fulfillment === "delivery" && (order.status === "on_the_way" || order.status === "completed") && !order.settledAt && couriers.length > 0;
 
   const act = async (body: Record<string, unknown>) => {
     setBusy(true);
@@ -255,6 +295,32 @@ function OrderCard({ order, onChange, onConflict }: { order: Order; onChange: (o
           </li>
         ))}
       </ul>
+      {order.fulfillment === "delivery" && (order.courier || canChangeCourier) && (order.status === "on_the_way" || order.status === "completed") && (
+        <div className="mt-3 grid gap-2 rounded-button bg-surface-2 px-3 py-2 text-sm">
+          <div className="flex items-center justify-between gap-2">
+            <span>
+              🛵 Futár: <strong>{order.courier ?? "nincs megadva"}</strong>
+              {order.settledAt && <span className="ml-2 text-green-400">✓ elszámolva</span>}
+            </span>
+            {canChangeCourier && !editingCourier && (
+              <button onClick={() => setEditingCourier(true)} className="text-xs text-white/60 underline-offset-2 hover:text-white hover:underline">
+                Módosít
+              </button>
+            )}
+          </div>
+          {editingCourier && (
+            <CourierPicker
+              label="Futár módosítása"
+              couriers={couriers}
+              value={order.courier ?? null}
+              onPick={(c) => {
+                setEditingCourier(false);
+                if (c !== order.courier) void act({ action: "courier", courier: c });
+              }}
+            />
+          )}
+        </div>
+      )}
       {order.note && <p className="mt-3 rounded-button bg-secondary/15 px-3 py-2 text-sm">📝 {order.note}</p>}
       {order.status === "rejected" && order.rejectReason && <p className="mt-3 text-sm text-red-300">Elutasítva: {order.rejectReason}</p>}
 
@@ -276,13 +342,27 @@ function OrderCard({ order, onChange, onConflict }: { order: Order; onChange: (o
             </div>
           )}
           {forward && (
-            <button
-              disabled={busy}
-              onClick={() => act({ action: "status", from: order.status, to: forward, ...(forward === "accepted" ? { etaMinutes: eta } : {}) })}
-              className="h-12 rounded-button bg-secondary font-bold text-white disabled:opacity-50"
-            >
-              {forwardLabel[forward] ?? STATUS_LABELS_ADMIN[forward]}
-            </button>
+            <>
+              {pickingCourier && (
+                <CourierPicker label="Ki viszi ki?" couriers={couriers} value={chosenCourier} onPick={setCourier} />
+              )}
+              <button
+                disabled={busy || (pickingCourier && !chosenCourier)}
+                onClick={() => {
+                  if (pickingCourier && chosenCourier) rememberCourier(chosenCourier);
+                  void act({
+                    action: "status",
+                    from: order.status,
+                    to: forward,
+                    ...(forward === "accepted" ? { etaMinutes: eta } : {}),
+                    ...(pickingCourier && chosenCourier ? { courier: chosenCourier } : {}),
+                  });
+                }}
+                className="h-12 rounded-button bg-secondary font-bold text-white disabled:opacity-50"
+              >
+                {forward === "on_the_way" && chosenCourier ? `${chosenCourier} elindult` : (forwardLabel[forward] ?? STATUS_LABELS_ADMIN[forward])}
+              </button>
+            </>
           )}
           {canReject &&
             (rejecting ? (
@@ -321,5 +401,23 @@ function OrderCard({ order, onChange, onConflict }: { order: Order; onChange: (o
       </div>
       {error && <p className="mt-2 text-sm text-red-300" role="alert">{error}</p>}
     </article>
+  );
+}
+
+function CourierPicker({ label, couriers, value, onPick }: { label: string; couriers: string[]; value: string | null; onPick: (c: string) => void }) {
+  return (
+    <div className="flex flex-wrap gap-1.5" role="radiogroup" aria-label={label}>
+      {couriers.map((c) => (
+        <button
+          key={c}
+          role="radio"
+          aria-checked={value === c}
+          onClick={() => onPick(c)}
+          className={`h-9 rounded-full px-3 text-sm font-bold ${value === c ? "bg-tertiary text-black" : "bg-surface-2 text-white/70"}`}
+        >
+          🛵 {c}
+        </button>
+      ))}
+    </div>
   );
 }

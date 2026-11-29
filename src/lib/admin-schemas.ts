@@ -70,6 +70,7 @@ export const settingsPatchSchema = z
     pickupEtaMinutes: z.number().int().min(5).max(240),
     phone: z.string().trim().max(20),
     address: z.string().trim().max(120),
+    couriers: z.array(z.string().trim().min(1).max(40)).max(20),
   })
   .partial();
 
@@ -83,6 +84,13 @@ export const orderActionSchema = z.discriminatedUnion("action", [
     to: z.enum(["accepted", "on_the_way", "ready", "completed", "rejected"]),
     etaMinutes: z.number().int().min(5).max(240).optional(),
     rejectReason: z.string().trim().min(2).max(200).optional(),
+    courier: z.string().trim().min(1).max(40).optional(),
   }),
   z.object({ action: z.literal("eta"), etaMinutes: z.number().int().min(5).max(240) }),
+  z.object({ action: z.literal("courier"), courier: z.string().trim().min(1).max(40) }),
 ]);
+
+export const settlementSchema = z.object({
+  date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+  courier: z.string().trim().max(40),
+});

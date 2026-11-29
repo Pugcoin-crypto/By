@@ -72,21 +72,17 @@ export function OrderMenu() {
   return (
     <div className="mx-auto w-full max-w-3xl pb-32">
       {/* Header */}
-      <header className="px-4 pt-6">
-        <Link href="/" className="text-sm text-text-custom-2 hover:text-white">
-          ← Főoldal
-        </Link>
-        <h1 className="mt-4 flex items-center gap-3">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/brand/emblem.png" alt="" width={320} height={314} className="size-12 object-contain" />
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/brand/wordmark.png" alt="Erden's Kebab" width={900} height={150} className="h-6 w-auto" />
-        </h1>
-        <p className="mt-1 text-text-custom-2">Monor · Online rendelés</p>
+      <header className="px-4 pt-8">
+        <p className="inline-flex items-center gap-3 font-display text-xs font-semibold tracking-[.3em] text-ember uppercase">
+          <span aria-hidden className="size-1.5 rotate-45 bg-ember" />
+          Online rendelés · Monor
+          <span aria-hidden className="size-1.5 rotate-45 bg-ember" />
+        </p>
+        <h1 className="rune mt-3 text-4xl text-white sm:text-5xl">Mit ennél ma?</h1>
 
         <div className="mt-4 grid grid-cols-2 gap-3 text-sm">
-          <div className="flex items-start gap-2 rounded-card bg-surface p-3">
-            <BikeIcon className="mt-0.5 shrink-0 text-secondary" />
+          <div className="glass flex items-start gap-2 rounded-2xl p-3">
+            <BikeIcon className="mt-0.5 shrink-0 text-tertiary" />
             <div>
               <p className="font-bold">Házhozszállítás</p>
               <p className="text-text-custom-2">
@@ -95,8 +91,8 @@ export function OrderMenu() {
               </p>
             </div>
           </div>
-          <div className="flex items-start gap-2 rounded-card bg-surface p-3">
-            <BagIcon className="mt-0.5 shrink-0 text-secondary" />
+          <div className="glass flex items-start gap-2 rounded-2xl p-3">
+            <BagIcon className="mt-0.5 shrink-0 text-tertiary" />
             <div>
               <p className="font-bold">Elvitel</p>
               <p className="text-text-custom-2">Személyes átvétel az étteremben</p>
@@ -105,7 +101,7 @@ export function OrderMenu() {
         </div>
 
         {!state.open && (
-          <p className="mt-4 rounded-card border border-secondary/50 bg-secondary/10 px-4 py-3 text-tertiary" role="status">
+          <p className="mt-4 rounded-2xl border border-tertiary/30 bg-tertiary/10 px-4 py-3 text-tertiary" role="status">
             {state.message}
           </p>
         )}
@@ -113,20 +109,20 @@ export function OrderMenu() {
         {lastOrder && (
           <Link
             href={`/rendeles/kovetes/${lastOrder.token}`}
-            className="mt-4 flex items-center justify-between rounded-card bg-surface px-4 py-3 hover:bg-surface-2"
+            className="glass mt-4 flex items-center justify-between rounded-2xl px-4 py-3 hover:bg-white/10"
           >
             <span>
               Aktuális rendelésed: <b>{lastOrder.number}</b>
             </span>
-            <span className="text-secondary">Követés →</span>
+            <span className="text-tertiary">Követés →</span>
           </Link>
         )}
       </header>
 
       {/* Sticky search + category tabs */}
-      <div className="sticky top-0 z-30 mt-5 border-b border-white/10 bg-primary/95 backdrop-blur">
+      <div className="sticky top-0 z-30 mt-5 border-b border-white/10 bg-ink/85 backdrop-blur-xl">
         <div className="px-4 pt-3">
-          <label className="flex h-11 items-center gap-2 rounded-card bg-surface px-4 text-white/60 focus-within:ring-2 focus-within:ring-secondary">
+          <label className="flex h-11 items-center gap-2 rounded-2xl border border-white/10 bg-white/5 px-4 text-white/60 focus-within:ring-2 focus-within:ring-tertiary/60">
             <SearchIcon />
             <input
               type="search"
@@ -145,7 +141,7 @@ export function OrderMenu() {
               href={`#kat-${category.id}`}
               onClick={() => setActiveCategory(category.id)}
               className={`shrink-0 rounded-full px-4 py-2 text-sm font-bold whitespace-nowrap transition ${
-                activeCategory === category.id ? "bg-secondary text-white" : "bg-surface-2 text-white/80 hover:text-white"
+                activeCategory === category.id ? "bg-tertiary text-ink" : "border border-white/10 bg-white/5 text-tertiary hover:text-white"
               }`}
             >
               {category.name}
@@ -158,15 +154,15 @@ export function OrderMenu() {
       {sections.length === 0 && <p className="px-4 py-16 text-center text-white/60">Nincs találat erre: „{query}”.</p>}
       {sections.map(({ category, products }) => (
         <section key={category.id} id={`kat-${category.id}`} data-category-section className="scroll-mt-36 px-4 pt-8">
-          <h2 className="text-2xl font-bold">{category.name}</h2>
+          <h2 className="rune text-3xl text-white">{category.name}</h2>
           {category.description && <p className="mt-1 text-text-custom-2">{category.description}</p>}
-          <ul className="mt-3 divide-y divide-white/10">
+          <ul className="glass mt-4 divide-y divide-white/10 rounded-3xl px-4">
             {products.map((p) => (
               <li key={p.id}>
                 <button
                   onClick={() => setOpenProduct(p)}
                   disabled={!p.available}
-                  className="flex w-full items-center gap-4 py-4 text-left disabled:opacity-50"
+                  className="group flex w-full items-center gap-4 py-4 text-left disabled:opacity-50"
                 >
                   <div className="min-w-0 flex-1">
                     <p className="text-lg font-bold">{p.name}</p>
@@ -179,13 +175,13 @@ export function OrderMenu() {
                   {productImage(p) ? (
                     <span className="relative shrink-0">
                       {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img src={productImage(p)} alt="" loading="lazy" className="size-24 rounded-card object-cover" />
-                      <span className="absolute -right-1 -bottom-1 grid size-10 place-items-center rounded-full bg-white text-black shadow">
+                      <img src={productImage(p)} alt="" loading="lazy" className="size-24 rounded-2xl object-cover ring-1 ring-white/10 transition-transform duration-500 group-hover:scale-105" />
+                      <span className="absolute -right-1 -bottom-1 grid size-10 place-items-center rounded-full bg-gradient-to-br from-white to-tertiary text-ink shadow">
                         <PlusIcon />
                       </span>
                     </span>
                   ) : (
-                    <span className="grid size-11 shrink-0 place-items-center rounded-full bg-secondary text-white" aria-hidden>
+                    <span className="grid size-11 shrink-0 place-items-center rounded-full bg-gradient-to-br from-white to-tertiary text-ink" aria-hidden>
                       <PlusIcon />
                     </span>
                   )}
@@ -205,10 +201,10 @@ export function OrderMenu() {
         <div className="fixed inset-x-0 bottom-0 z-40 px-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
           <button
             onClick={() => setCartOpen(true)}
-            className="mx-auto flex h-14 w-full max-w-3xl items-center justify-between rounded-card bg-secondary px-5 font-bold text-white shadow-lg shadow-black/50 transition hover:brightness-110"
+            className="btn btn-fire mx-auto flex h-14 w-full max-w-3xl items-center justify-between rounded-2xl px-5 font-bold text-ink"
           >
             <span className="flex items-center gap-2">
-              <span className="grid size-7 place-items-center rounded-full bg-black/25 text-sm tabular-nums">{count}</span>
+              <span className="grid size-7 place-items-center rounded-full bg-ink text-sm text-white tabular-nums">{count}</span>
               Kosár megtekintése
             </span>
             <span className="tabular-nums">{formatHuf(subtotal)}</span>

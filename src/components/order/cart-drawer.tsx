@@ -37,12 +37,12 @@ export function CartDrawer({ open, onClose }: { open: boolean; onClose: () => vo
               <Link
                 href="/rendeles/penztar"
                 onClick={onClose}
-                className="flex h-12 items-center justify-center rounded-button bg-secondary font-bold text-white transition hover:brightness-110"
+                className="btn btn-fire flex h-12 items-center justify-center rounded-xl font-bold text-ink"
               >
                 Tovább a pénztárhoz
               </Link>
             ) : (
-              <span className="flex h-12 items-center justify-center rounded-button bg-secondary/40 font-bold text-white/60">
+              <span className="flex h-12 items-center justify-center rounded-xl bg-white/10 font-bold text-white/50">
                 Tovább a pénztárhoz
               </span>
             )}

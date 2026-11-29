@@ -46,9 +46,9 @@ export function OrderTracker({ token, initial, phone }: { token: string; initial
   if (!tracking) {
     return (
       <main className="mx-auto w-full max-w-xl px-4 py-16 text-center">
-        <h1 className="text-2xl font-bold">Nem találjuk ezt a rendelést</h1>
+        <h1 className="rune text-3xl text-white">Nem találjuk ezt a rendelést</h1>
         <p className="mt-2 text-white/70">Ellenőrizd a linket, vagy hívj minket: {formatHungarianPhone(phone)}</p>
-        <Link href="/rendeles" className="mt-6 inline-flex h-12 items-center rounded-button bg-secondary px-6 font-bold text-white">
+        <Link href="/rendeles" className="btn btn-fire mt-6 inline-flex h-12 items-center rounded-xl px-6 font-bold text-ink">
           Az étlaphoz
         </Link>
       </main>
@@ -64,7 +64,7 @@ export function OrderTracker({ token, initial, phone }: { token: string; initial
   return (
     <main className="mx-auto w-full max-w-xl px-4 pt-8 pb-16">
       <p className="text-text-custom-2">Rendelésszám</p>
-      <h1 className="text-3xl font-bold">{tracking.number}</h1>
+      <h1 className="rune text-4xl text-white">{tracking.number}</h1>
 
       {rejected ? (
         <div className="mt-6 rounded-card border border-red-400/40 bg-red-500/10 p-5" role="status">
@@ -74,7 +74,7 @@ export function OrderTracker({ token, initial, phone }: { token: string; initial
         </div>
       ) : (
         <>
-          <div className="mt-6 rounded-card bg-surface p-5">
+          <div className="mt-6 glass rounded-3xl p-5">
             <p className="text-text-custom-2">
               {done ? "Jó étvágyat!" : tracking.fulfillment === "delivery" ? "Várható kiszállítás" : "Várhatóan átvehető"}
             </p>
@@ -91,11 +91,11 @@ export function OrderTracker({ token, initial, phone }: { token: string; initial
               return (
                 <li key={s} className="relative flex items-center gap-4 pb-6 last:pb-0">
                   {i < steps.length - 1 && (
-                    <span className={`absolute top-8 left-[15px] h-[calc(100%-2rem)] w-0.5 ${i < currentIndex ? "bg-secondary" : "bg-white/15"}`} />
+                    <span className={`absolute top-8 left-[15px] h-[calc(100%-2rem)] w-0.5 ${i < currentIndex ? "bg-tertiary" : "bg-white/15"}`} />
                   )}
                   <span
                     className={`relative grid size-8 shrink-0 place-items-center rounded-full border-2 ${
-                      reached ? "border-secondary bg-secondary text-white" : "border-white/20 text-white/30"
+                      reached ? "border-tertiary bg-tertiary text-ink" : "border-white/20 text-white/30"
                     } ${current ? "ring-4 ring-secondary/30" : ""}`}
                   >
                     {reached ? <CheckIcon width={16} height={16} strokeWidth={3} /> : <span className="text-sm">{i + 1}</span>}
@@ -108,8 +108,8 @@ export function OrderTracker({ token, initial, phone }: { token: string; initial
         </>
       )}
 
-      <section className="mt-8 rounded-card bg-surface p-5">
-        <h2 className="font-bold">A rendelésed</h2>
+      <section className="mt-8 glass rounded-3xl p-5">
+        <h2 className="rune text-xl text-white">A rendelésed</h2>
         <ul className="mt-3 divide-y divide-white/10">
           {tracking.items.map((it, i) => (
             <li key={i} className="py-2">
@@ -129,7 +129,7 @@ export function OrderTracker({ token, initial, phone }: { token: string; initial
       <p className="mt-6 text-center text-sm text-text-custom-2">
         Ezt az oldalt elmentheted, a státusz magától frissül. Kérdésed van? Hívj: <a className="underline" href={`tel:${phone}`}>{formatHungarianPhone(phone)}</a>
       </p>
-      <Link href="/rendeles" className="mt-6 flex h-12 items-center justify-center rounded-button bg-surface-2 font-bold">
+      <Link href="/rendeles" className="mt-6 flex h-12 items-center justify-center rounded-xl border border-white/10 bg-white/5 font-bold hover:bg-white/10">
         Új rendelés
       </Link>
     </main>

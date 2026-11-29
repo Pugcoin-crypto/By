@@ -52,7 +52,7 @@ export function Sheet({
         }
       >
         <div className="flex items-center justify-between gap-4 border-b border-white/10 px-5 py-4">
-          <h2 className="text-lg font-bold">{title}</h2>
+          <h2 className="rune text-xl text-white">{title}</h2>
           <button
             onClick={onClose}
             aria-label="Bezárás"

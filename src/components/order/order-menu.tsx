@@ -10,6 +10,7 @@ import { CartDrawer } from "./cart-drawer";
 import { BagIcon, BikeIcon, PlusIcon, SearchIcon } from "./icons";
 import { useMenu, usePricedCart } from "./menu-context";
 import { ProductSheet } from "./product-sheet";
+import { productImage } from "@/lib/product-photos";
 
 const fold = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 
@@ -170,10 +171,10 @@ export function OrderMenu() {
                       {p.available ? <Badges badges={p.badges} /> : <span className="text-sm text-red-400">Elfogyott</span>}
                     </div>
                   </div>
-                  {p.imageUrl ? (
+                  {productImage(p) ? (
                     <span className="relative shrink-0">
                       {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img src={p.imageUrl} alt="" className="size-24 rounded-card object-cover" />
+                      <img src={productImage(p)} alt="" loading="lazy" className="size-24 rounded-card object-cover" />
                       <span className="absolute -right-1 -bottom-1 grid size-10 place-items-center rounded-full bg-white text-black shadow">
                         <PlusIcon />
                       </span>

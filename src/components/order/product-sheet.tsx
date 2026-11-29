@@ -93,8 +93,27 @@ export function ProductSheet({ product, onClose, onAdded }: { product: Product; 
                 ? "Kötelező, válassz egyet"
                 : "Opcionális"
               : group.freeCount > 0
-                ? `${group.freeCount} az árban, a többi feláras`
+                ? chosen.length < group.freeCount
+                  ? `${group.freeCount === 1 ? "Egy" : group.freeCount} ingyen jár, a többi feláras`
+                  : "A további szósz feláras"
                 : `Legfeljebb ${group.max}`;
+        // Mirrors priceLine: the cheapest `freeCount` chosen options are free.
+        const freeIds = new Set(
+          group.options
+            .filter((o) => chosen.includes(o.id))
+            .sort((a, b) => a.priceDelta - b.priceDelta)
+            .slice(0, group.freeCount)
+            .map((o) => o.id),
+        );
+        const slotsLeft = chosen.length < group.freeCount;
+        const paid = (ids: string[]) =>
+          group.options
+            .filter((o) => ids.includes(o.id))
+            .map((o) => o.priceDelta)
+            .sort((a, b) => a - b)
+            .slice(group.freeCount)
+            .reduce((sum, p) => sum + p, 0);
+        const addCost = (id: string) => paid([...chosen, id]) - paid(chosen);
         return (
           <fieldset key={group.id} className="mt-6">
             <legend className="flex w-full items-baseline justify-between gap-2">
@@ -130,12 +149,14 @@ export function ProductSheet({ product, onClose, onAdded }: { product: Product; 
                       {o.description && <span className="block text-xs text-text-custom-2">{o.description}</span>}
                       {disabled && <span className="block text-xs text-red-400">Elfogyott</span>}
                     </span>
-                    {o.priceDelta > 0 && !isRemove && (
-                      <span className="text-sm text-tertiary tabular-nums">
-                        {group.freeCount > 0 ? "" : "+"}
-                        {formatHuf(o.priceDelta)}
-                      </span>
-                    )}
+                    {o.priceDelta > 0 && !isRemove &&
+                      (group.freeCount > 0 && (selected ? freeIds.has(o.id) : slotsLeft) ? (
+                        <span className="rounded-full bg-tertiary/15 px-2.5 py-0.5 text-xs font-semibold text-flame">Ingyenes</span>
+                      ) : (
+                        <span className="text-sm text-tertiary tabular-nums">
+                          +{formatHuf(group.freeCount > 0 && !selected ? addCost(o.id) : o.priceDelta)}
+                        </span>
+                      ))}
                   </button>
                 );
               })}

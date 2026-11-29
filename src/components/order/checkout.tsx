@@ -46,7 +46,7 @@ export function Checkout() {
     return (
       <main className="mx-auto w-full max-w-xl px-4 py-16 text-center">
         <p className="text-xl font-bold">A kosarad üres</p>
-        <Link href="/rendeles" className="mt-6 inline-flex h-12 items-center rounded-button bg-secondary px-6 font-bold text-white">
+        <Link href="/rendeles" className="btn btn-fire mt-6 inline-flex h-12 items-center rounded-xl px-6 font-bold text-ink">
           Vissza az étlaphoz
         </Link>
       </main>
@@ -122,7 +122,7 @@ export function Checkout() {
       <Link href="/rendeles" className="inline-flex items-center gap-2 text-sm text-text-custom-2 hover:text-white">
         <ArrowLeftIcon width={16} height={16} /> Vissza az étlaphoz
       </Link>
-      <h1 className="mt-3 text-3xl font-bold">Pénztár</h1>
+      <h1 className="rune mt-3 text-4xl text-white">Pénztár</h1>
 
       {formError && (
         <p className="mt-4 rounded-card bg-red-500/10 px-4 py-3 text-red-300" role="alert">
@@ -130,14 +130,14 @@ export function Checkout() {
         </p>
       )}
       {!state.open && (
-        <p className="mt-4 rounded-card border border-secondary/50 bg-secondary/10 px-4 py-3 text-tertiary" role="status">
+        <p className="mt-4 rounded-2xl border border-tertiary/30 bg-tertiary/10 px-4 py-3 text-tertiary" role="status">
           {state.message}
         </p>
       )}
 
       <form onSubmit={submit} noValidate className="mt-6 grid gap-8">
         {/* Fulfillment */}
-        <div role="radiogroup" aria-label="Átvételi mód" className="grid grid-cols-2 gap-1 rounded-card bg-surface p-1">
+        <div role="radiogroup" aria-label="Átvételi mód" className="grid grid-cols-2 gap-1 rounded-2xl border border-white/10 bg-white/5 p-1">
           {(
             [
               ["delivery", "Kiszállítás", BikeIcon],
@@ -151,7 +151,7 @@ export function Checkout() {
               aria-checked={fulfillment === value}
               onClick={() => setFulfillment(value)}
               className={`flex h-12 items-center justify-center gap-2 rounded-button font-bold transition ${
-                fulfillment === value ? "bg-secondary text-white" : "text-white/60 hover:text-white"
+                fulfillment === value ? "bg-tertiary text-ink" : "text-white/60 hover:text-white"
               }`}
             >
               <Icon /> {label}
@@ -238,10 +238,10 @@ export function Checkout() {
                 aria-checked={payment === value}
                 onClick={() => setPayment(value)}
                 className={`flex min-h-12 items-center gap-3 rounded-button border px-4 text-left transition ${
-                  payment === value ? "border-secondary bg-secondary/15" : "border-white/10 bg-surface-2"
+                  payment === value ? "border-tertiary/70 bg-tertiary/10" : "border-white/10 bg-white/[.03]"
                 }`}
               >
-                <span className={`size-5 rounded-full border-2 ${payment === value ? "border-secondary bg-secondary shadow-[inset_0_0_0_3px_#121212]" : "border-white/30"}`} />
+                <span className={`size-5 rounded-full border-2 ${payment === value ? "border-tertiary bg-tertiary shadow-[inset_0_0_0_3px_#16130f]" : "border-white/30"}`} />
                 {label}
               </button>
             ))}
@@ -296,7 +296,7 @@ export function Checkout() {
         <button
           type="submit"
           disabled={submitting || hasErrors || belowMin || !state.open}
-          className="sticky bottom-4 flex h-14 items-center justify-between rounded-card bg-secondary px-5 text-lg font-bold text-white shadow-lg shadow-black/60 transition hover:brightness-110 disabled:opacity-50"
+          className="btn btn-fire sticky bottom-4 flex h-14 items-center justify-between rounded-2xl px-5 text-lg font-bold text-ink disabled:opacity-50"
         >
           <span>{submitting ? "Rendelés küldése…" : "Rendelés leadása"}</span>
           <span className="tabular-nums">{formatHuf(total)}</span>
@@ -308,8 +308,8 @@ export function Checkout() {
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <section className="grid gap-3">
-      <h2 className="text-lg font-bold">{title}</h2>
+    <section className="glass grid gap-3 rounded-3xl p-5">
+      <h2 className="rune text-xl text-white">{title}</h2>
       {children}
     </section>
   );
@@ -335,6 +335,6 @@ function Row({ label, value }: { label: string; value: string }) {
 }
 
 const input = (error?: string) =>
-  `h-12 w-full rounded-card border bg-surface px-4 text-base text-white outline-none placeholder:text-white/30 focus:border-secondary ${
+  `h-12 w-full rounded-xl border bg-white/5 px-4 text-base text-white outline-none placeholder:text-white/30 focus:border-tertiary ${
     error ? "border-red-400" : "border-white/10"
   }`;

@@ -169,3 +169,9 @@ html {
     padding: 2mm 3mm;
   }
 }
+
+/* Ordering pages: warmer, home-page-like surfaces. Scoped so the admin keeps its own look. */
+.storefront {
+  --color-surface: #16130f;
+  --color-surface-2: #221d18;
+}

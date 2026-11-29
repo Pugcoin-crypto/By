@@ -59,7 +59,7 @@ export function ProductSheet({ product, onClose, onAdded }: { product: Product; 
           <button
             onClick={add}
             disabled={!product.available}
-            className="flex h-12 flex-1 items-center justify-between rounded-button bg-secondary px-5 font-bold text-white transition hover:brightness-110 disabled:opacity-40"
+            className="btn btn-fire flex h-12 flex-1 items-center justify-between rounded-xl px-5 font-bold text-ink disabled:opacity-40"
           >
             <span>{product.available ? "Kosárba" : "Elfogyott"}</span>
             <span className="tabular-nums">{"line" in result && result.line ? formatHuf(result.line.lineTotal) : ""}</span>
@@ -115,12 +115,12 @@ export function ProductSheet({ product, onClose, onAdded }: { product: Product; 
                     disabled={disabled}
                     onClick={() => toggle(group, o.id)}
                     className={`flex min-h-12 items-center gap-3 rounded-button border px-4 py-2 text-left transition ${
-                      selected ? "border-secondary bg-secondary/15" : "border-white/10 bg-surface-2 hover:border-white/25"
+                      selected ? "border-tertiary/70 bg-tertiary/10" : "border-white/10 bg-white/[.03] hover:border-white/25"
                     } disabled:opacity-40`}
                   >
                     <span
                       className={`grid size-5 shrink-0 place-items-center border ${group.type === "single" ? "rounded-full" : "rounded-md"} ${
-                        selected ? "border-secondary bg-secondary text-white" : "border-white/30"
+                        selected ? "border-tertiary bg-tertiary text-ink" : "border-white/30"
                       }`}
                     >
                       {selected && <CheckIcon width={14} height={14} strokeWidth={3} />}

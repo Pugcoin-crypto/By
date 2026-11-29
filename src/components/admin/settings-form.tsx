@@ -12,7 +12,7 @@ const ORDER = [1, 2, 3, 4, 5, 6, 0]; // show Monday first
 export function SettingsForm({ settings, zones }: { settings: StoreSettings; zones: DeliveryZone[] }) {
   const router = useRouter();
   const [s, setS] = useState(settings);
-  const [status, setStatus] = useState<string | null>(null);
+  const [status, setStatus] = useState<Record<string, string>>({});
 
   const setDay = (day: number, open: string, close: string, closed: boolean) =>
     setS((x) => ({
@@ -20,27 +20,21 @@ export function SettingsForm({ settings, zones }: { settings: StoreSettings; zon
       openingHours: x.openingHours.map((d, i) => (i === day ? { intervals: closed ? [] : [{ open, close }] } : d)),
     }));
 
-  const save = async () => {
-    setStatus(null);
+  /** Saves one section's fields only, so the other sections' unsaved edits stay put. */
+  const save = async (section: string, body: Partial<StoreSettings>) => {
+    setStatus((x) => ({ ...x, [section]: "" }));
     try {
-      await adminFetch("/api/admin/settings", {
-        method: "PATCH",
-        body: {
-          acceptingOrders: s.acceptingOrders,
-          pauseMessage: s.pauseMessage ?? "",
-          openingHours: s.openingHours,
-          minOrderValue: s.minOrderValue,
-          defaultEtaMinutes: s.defaultEtaMinutes,
-          pickupEtaMinutes: s.pickupEtaMinutes,
-          couriers: (s.couriers ?? []).map((c) => c.trim()).filter(Boolean),
-        },
-      });
-      setStatus("Mentve");
+      await adminFetch("/api/admin/settings", { method: "PATCH", body });
+      setStatus((x) => ({ ...x, [section]: "Mentve" }));
       router.refresh();
     } catch (e) {
-      setStatus(e instanceof Error ? e.message : "Hiba");
+      setStatus((x) => ({ ...x, [section]: e instanceof Error ? e.message : "Hiba" }));
     }
   };
+  const saveProps = (section: string, body: () => Partial<StoreSettings>) => ({
+    onSave: () => void save(section, body()),
+    status: status[section],
+  });
 
   const num = "h-11 w-28 rounded-button bg-surface-2 px-3 text-right tabular-nums";
 
@@ -48,7 +42,7 @@ export function SettingsForm({ settings, zones }: { settings: StoreSettings; zon
     <div className="mx-auto max-w-3xl p-4">
       <h1 className="text-2xl font-bold">Beállítások</h1>
 
-      <Card title="Rendelésfogadás">
+      <Card title="Rendelésfogadás" {...saveProps("pause", () => ({ acceptingOrders: s.acceptingOrders, pauseMessage: s.pauseMessage ?? "" }))}>
         <Switch checked={s.acceptingOrders} onChange={(v) => setS({ ...s, acceptingOrders: v })} label={s.acceptingOrders ? "Fogadunk online rendelést" : "Szünetel"} />
         <label className="grid gap-1.5">
           <span className="text-sm text-white/80">Üzenet szünet idejére</span>
@@ -56,7 +50,7 @@ export function SettingsForm({ settings, zones }: { settings: StoreSettings; zon
         </label>
       </Card>
 
-      <Card title="Nyitvatartás (online rendelés)">
+      <Card title="Nyitvatartás (online rendelés)" {...saveProps("hours", () => ({ openingHours: s.openingHours }))}>
         <div className="grid gap-2">
           {ORDER.map((day) => {
             const iv = s.openingHours[day]?.intervals[0];
@@ -74,7 +68,10 @@ export function SettingsForm({ settings, zones }: { settings: StoreSettings; zon
         </div>
       </Card>
 
-      <Card title="Rendelés">
+      <Card
+        title="Rendelés"
+        {...saveProps("order", () => ({ minOrderValue: s.minOrderValue, defaultEtaMinutes: s.defaultEtaMinutes, pickupEtaMinutes: s.pickupEtaMinutes }))}
+      >
         <Row label="Minimális rendelési érték (Ft, 0 = nincs)">
           <input type="number" min={0} step={100} value={s.minOrderValue} onChange={(e) => setS({ ...s, minOrderValue: Number(e.target.value) })} className={num} />
         </Row>
@@ -86,17 +83,11 @@ export function SettingsForm({ settings, zones }: { settings: StoreSettings; zon
         </Row>
       </Card>
 
-      <Card title="Futárok">
+      <Card title="Futárok" {...saveProps("couriers", () => ({ couriers: (s.couriers ?? []).map((c) => c.trim()).filter(Boolean) }))}>
         <p className="-mt-2 text-sm text-text-custom-2">Ha egy rendelés elindul, közülük választod ki, ki viszi. Az Elszámolás oldalon futáronként látod a napot.</p>
         <CourierList couriers={s.couriers ?? []} onChange={(couriers) => setS({ ...s, couriers })} />
       </Card>
 
-      <div className="mt-4 flex items-center gap-3">
-        <button onClick={save} className="h-12 rounded-button bg-secondary px-6 font-bold text-white">
-          Mentés
-        </button>
-        {status && <span className={status === "Mentve" ? "text-green-400" : "text-red-300"}>{status}</span>}
-      </div>
 
       <Card title="Szállítási zónák">
         <div className="grid gap-3">
@@ -144,11 +135,19 @@ function ZoneRow({ zone }: { zone: DeliveryZone }) {
   );
 }
 
-function Card({ title, children }: { title: string; children: ReactNode }) {
+function Card({ title, children, onSave, status }: { title: string; children: ReactNode; onSave?: () => void; status?: string }) {
   return (
     <section className="mt-6 grid gap-4 rounded-card bg-surface p-4">
       <h2 className="text-lg font-bold">{title}</h2>
       {children}
+      {onSave && (
+        <div className="flex flex-wrap items-center gap-3 border-t border-white/10 pt-4">
+          <button onClick={onSave} disabled={status === ""} className="h-11 rounded-button bg-secondary px-6 font-bold text-white disabled:opacity-50">
+            {status === "" ? "Mentés…" : "Mentés"}
+          </button>
+          {status && <span className={status === "Mentve" ? "text-green-400" : "text-red-300"}>{status === "Mentve" ? "✓ Mentve" : status}</span>}
+        </div>
+      )}
     </section>
   );
 }
@@ -202,7 +201,7 @@ function CourierList({ couriers, onChange }: { couriers: string[]; onChange: (c:
           Hozzáadás
         </button>
       </div>
-      <p className="text-xs text-text-custom-2">A változás a lenti Mentés gombbal lesz végleges.</p>
+      <p className="text-xs text-text-custom-2">A változás a Mentés gombbal lesz végleges.</p>
     </div>
   );
 }

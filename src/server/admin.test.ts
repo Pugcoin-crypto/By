@@ -150,3 +150,47 @@ describe("courier settlement", () => {
     expect(r.ok && r.order.courier).toBe("Zoli");
   });
 });
+
+describe("new-order notifications", () => {
+  it("builds a short Hungarian notification for a new order", async () => {
+    const { newOrderPayload } = await import("./push");
+    const o = await newOrder();
+    const p = newOrderPayload(o);
+    expect(p.title).toBe(`Új rendelés ${o.number}`);
+    expect(p.body).toContain("Kiszállítás · Monor");
+    expect(p.body).toContain("1 tétel");
+    expect(p.url).toBe("/admin");
+  });
+
+  it("creates VAPID keys once and keeps them", async () => {
+    const { vapidKeys } = await import("./push");
+    const a = await vapidKeys(store);
+    const b = await vapidKeys(store);
+    expect(a.publicKey.length).toBeGreaterThan(40);
+    expect(b).toEqual(a);
+  });
+
+  it("sends nothing and fails nothing when no device is registered", async () => {
+    const { sendPush } = await import("./push");
+    expect(await sendPush(store, { title: "x", body: "y", url: "/admin", tag: "t" })).toEqual({ sent: 0, failed: 0 });
+  });
+
+  it("forgets a device the push service reports as gone", async () => {
+    const webpush = (await import("web-push")).default;
+    const { WebPushError } = await import("web-push");
+    const { sendPush, subscriptionId } = await import("./push");
+    const endpoint = "https://web.push.apple.com/gone";
+    await store.savePushSubscription({
+      id: subscriptionId(endpoint),
+      endpoint,
+      keys: { p256dh: "p".repeat(20), auth: "a".repeat(10) },
+      device: "iPhone",
+      by: "admin",
+      createdAt: NOW.toISOString(),
+    });
+    const spy = vi.spyOn(webpush, "sendNotification").mockRejectedValue(new WebPushError("gone", 410, {}, "", endpoint));
+    expect(await sendPush(store, { title: "x", body: "y", url: "/admin", tag: "t" })).toEqual({ sent: 0, failed: 1 });
+    expect(await store.listPushSubscriptions()).toEqual([]);
+    spy.mockRestore();
+  });
+});

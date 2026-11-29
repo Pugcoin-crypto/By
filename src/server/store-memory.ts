@@ -1,6 +1,6 @@
 import "server-only";
 import { seedCatalog, seedSettings, seedZones } from "@/lib/menu-seed";
-import type { Catalog, DeliveryZone, Order, StoreSettings } from "@/lib/types";
+import type { Catalog, DeliveryZone, Order, PushSubscriptionRecord, StoreSettings, VapidKeys } from "@/lib/types";
 import type { NewOrder, Store } from "./store";
 import { FIRST_ORDER_NUMBER, formatOrderNumber, toTracking } from "./tracking";
 
@@ -11,6 +11,8 @@ interface MemoryState {
   orders: Map<string, Order>;
   byToken: Map<string, string>;
   next: number;
+  vapid?: VapidKeys;
+  push?: Map<string, PushSubscriptionRecord>;
 }
 
 const clone = <T,>(v: T): T => structuredClone(v);
@@ -101,6 +103,22 @@ export function createMemoryStore(initial?: Partial<Pick<MemoryState, "catalog" 
     async updateSettings(patch) {
       state.settings = { ...state.settings, ...clone(patch) };
       return clone(state.settings);
+    },
+    async getVapidKeys() {
+      return state.vapid ? clone(state.vapid) : null;
+    },
+    async initVapidKeys(keys) {
+      state.vapid ??= clone(keys);
+      return clone(state.vapid);
+    },
+    async listPushSubscriptions() {
+      return [...(state.push?.values() ?? [])].map(clone);
+    },
+    async savePushSubscription(sub) {
+      (state.push ??= new Map()).set(sub.id, clone(sub));
+    },
+    async deletePushSubscription(id) {
+      state.push?.delete(id);
     },
   };
 }

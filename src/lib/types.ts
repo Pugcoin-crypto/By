@@ -212,3 +212,20 @@ export interface PublicMenu {
     state: { open: true } | { open: false; reason: "paused" | "closed"; message: string };
   };
 }
+
+/** A device that gets a phone notification for every new order (Web Push). */
+export interface PushSubscriptionRecord {
+  /** sha256 of the endpoint, base64url. */
+  id: string;
+  endpoint: string;
+  keys: { p256dh: string; auth: string };
+  /** Short device description, e.g. "iPhone". */
+  device: string;
+  by: string;
+  createdAt: string;
+}
+
+export interface VapidKeys {
+  publicKey: string;
+  privateKey: string;
+}

@@ -7,6 +7,7 @@ import { formatHungarianPhone } from "@/lib/phone";
 import { describeModifiers, formatHuf } from "@/lib/pricing";
 import type { Order, OrderStatus, StoreSettings } from "@/lib/types";
 import { adminFetch } from "./api";
+import { PushToggle } from "./push-toggle";
 
 const POLL_MS = 5000;
 const WINDOW_HOURS = 18;
@@ -168,6 +169,7 @@ export function OrderBoard() {
             🔔 Hang: BE
           </button>
         )}
+        <PushToggle />
         {error && <span className="text-sm text-red-300">{error}</span>}
       </div>
 

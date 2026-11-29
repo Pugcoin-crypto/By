@@ -3,7 +3,19 @@
 // - in-memory with the seed menu, for local development and tests.
 
 import "server-only";
-import type { Catalog, Category, DeliveryZone, ModifierGroup, Order, OrderStatus, OrderTracking, Product, StoreSettings } from "@/lib/types";
+import type {
+  Catalog,
+  Category,
+  DeliveryZone,
+  ModifierGroup,
+  Order,
+  OrderStatus,
+  OrderTracking,
+  Product,
+  PushSubscriptionRecord,
+  StoreSettings,
+  VapidKeys,
+} from "@/lib/types";
 
 export type NewOrder = Omit<Order, "id" | "number">;
 
@@ -40,6 +52,14 @@ export interface Store {
   saveModifierGroup(group: ModifierGroup): Promise<void>;
   saveZone(zone: DeliveryZone): Promise<void>;
   updateSettings(patch: Partial<StoreSettings>): Promise<StoreSettings>;
+
+  // Phone notifications. The keys are created once and never leave the server.
+  getVapidKeys(): Promise<VapidKeys | null>;
+  /** Stores `keys` unless keys already exist; returns whichever keys are stored. */
+  initVapidKeys(keys: VapidKeys): Promise<VapidKeys>;
+  listPushSubscriptions(): Promise<PushSubscriptionRecord[]>;
+  savePushSubscription(sub: PushSubscriptionRecord): Promise<void>;
+  deletePushSubscription(id: string): Promise<void>;
 }
 
 let instance: Store | undefined;

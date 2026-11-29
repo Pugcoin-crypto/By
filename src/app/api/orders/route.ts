@@ -1,5 +1,6 @@
-import type { NextRequest } from "next/server";
+import { after, type NextRequest } from "next/server";
 import { placeOrder } from "@/server/place-order";
+import { notifyNewOrder } from "@/server/push";
 import { rateLimit } from "@/server/rate-limit";
 import { getStore } from "@/server/store";
 
@@ -17,12 +18,15 @@ export async function POST(request: NextRequest) {
     return Response.json({ error: "Hibás kérés." }, { status: 400 });
   }
 
-  const result = await placeOrder(body, await getStore());
+  const store = await getStore();
+  const result = await placeOrder(body, store);
   if (!result.ok) {
     const { status, error, field, productId } = result;
     return Response.json({ error, field, productId }, { status });
   }
   const { order } = result;
+  // Ring the staff phones after the response is sent, so the customer never waits on it.
+  after(() => notifyNewOrder(store, order));
   return Response.json(
     { number: order.number, trackingToken: order.trackingToken, total: order.total, etaAt: order.etaAt },
     { status: 201 },

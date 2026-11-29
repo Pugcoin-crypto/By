@@ -1,7 +1,18 @@
 import "server-only";
 import { cert, getApps, initializeApp, type ServiceAccount } from "firebase-admin/app";
 import { getFirestore, type Firestore } from "firebase-admin/firestore";
-import type { Catalog, Category, DeliveryZone, ModifierGroup, Order, OrderTracking, Product, StoreSettings } from "@/lib/types";
+import type {
+  Catalog,
+  Category,
+  DeliveryZone,
+  ModifierGroup,
+  Order,
+  OrderTracking,
+  Product,
+  PushSubscriptionRecord,
+  StoreSettings,
+  VapidKeys,
+} from "@/lib/types";
 import type { NewOrder, Store } from "./store";
 import { FIRST_ORDER_NUMBER, formatOrderNumber, toTracking } from "./tracking";
 
@@ -14,6 +25,9 @@ export const COLLECTIONS = {
   orders: "orders",
   orderTracking: "orderTracking",
   counters: "counters",
+  /** Server-only secrets (VAPID keys). Firestore rules deny all client access. */
+  private: "private",
+  pushSubscriptions: "pushSubscriptions",
 } as const;
 
 export function getAdminDb(): Firestore {
@@ -145,6 +159,29 @@ export function createFirestoreStore(): Store {
       const ref = db.collection(C.settings).doc("store");
       await ref.set(stripUndefined(patch), { merge: true });
       return (await ref.get()).data() as StoreSettings;
+    },
+    async getVapidKeys() {
+      const snap = await db.collection(C.private).doc("vapid").get();
+      return snap.exists ? (snap.data() as VapidKeys) : null;
+    },
+    async initVapidKeys(keys) {
+      const ref = db.collection(C.private).doc("vapid");
+      return db.runTransaction(async (tx) => {
+        const snap = await tx.get(ref);
+        if (snap.exists) return snap.data() as VapidKeys;
+        tx.set(ref, keys);
+        return keys;
+      });
+    },
+    async listPushSubscriptions() {
+      const snap = await db.collection(C.pushSubscriptions).get();
+      return snap.docs.map((d) => withId<PushSubscriptionRecord>(d));
+    },
+    async savePushSubscription(sub) {
+      await db.collection(C.pushSubscriptions).doc(sub.id).set(stripUndefined(sub));
+    },
+    async deletePushSubscription(id) {
+      await db.collection(C.pushSubscriptions).doc(id).delete();
     },
   };
 }

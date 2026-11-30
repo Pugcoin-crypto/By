@@ -106,7 +106,9 @@ export type OrderStatus =
   | "on_the_way"
   | "ready"
   | "completed"
-  | "rejected";
+  | "rejected"
+  /** Left with the courier but the customer did not take it (not home, refused). */
+  | "failed";
 
 /** What the browser sends for one cart line. Prices are never trusted. */
 export interface CartLineInput {
@@ -178,6 +180,10 @@ export interface Order {
   rejectReason?: string;
   statusHistory: StatusChange[];
   createdAt: string;
+  /** This phone number's earlier orders when the order came in (for spotting fake orders). */
+  customerHistory?: { completed: number; problems: number };
+  /** Where the order came from; missing = the website. */
+  source?: "web" | "phone";
   /** Who took the order out (delivery only). */
   courier?: string;
   /** Set when the courier's cash for the day was handed in. */
@@ -228,4 +234,12 @@ export interface PushSubscriptionRecord {
 export interface VapidKeys {
   publicKey: string;
   privateKey: string;
+}
+
+/** A phone number that may not order online (fake or abusive orders). Server-only. */
+export interface BlockedPhone {
+  phone: string;
+  reason?: string;
+  by: string;
+  at: string;
 }

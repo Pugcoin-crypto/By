@@ -26,8 +26,8 @@ function period(orders: Order[]): PeriodStats {
   return {
     revenue,
     completedCount: completed.length,
-    orderCount: orders.filter((o) => o.status !== "rejected").length,
-    rejectedCount: orders.filter((o) => o.status === "rejected").length,
+    orderCount: orders.filter((o) => o.status !== "rejected" && o.status !== "failed").length,
+    rejectedCount: orders.filter((o) => o.status === "rejected" || o.status === "failed").length,
     averageBasket: completed.length ? Math.round(revenue / completed.length) : 0,
   };
 }
@@ -45,7 +45,7 @@ export function buildStats(orders: Order[], now: Date, timeZone = "Europe/Budape
 
   const items = new Map<string, { name: string; quantity: number; revenue: number }>();
   for (const o of inWeek) {
-    if (o.status === "rejected") continue;
+    if (o.status === "rejected" || o.status === "failed") continue;
     for (const i of o.items) {
       const cur = items.get(i.productId) ?? { name: i.name, quantity: 0, revenue: 0 };
       cur.quantity += i.quantity;

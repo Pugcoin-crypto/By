@@ -194,3 +194,81 @@ describe("new-order notifications", () => {
     spy.mockRestore();
   });
 });
+
+describe("failed delivery", () => {
+  it("can be marked from on the way, is left out of the courier's cash, and does not block closing the day", async () => {
+    const ok = await newOrder();
+    const gone = await newOrder();
+    for (const o of [ok, gone]) {
+      await changeOrderStatus(store, o.id, { from: "new", to: "accepted", etaMinutes: 30 }, "pult", NOW);
+      await changeOrderStatus(store, o.id, { from: "accepted", to: "on_the_way", courier: "Peti" }, "pult", NOW);
+    }
+    await changeOrderStatus(store, ok.id, { from: "on_the_way", to: "completed" }, "pult", NOW);
+    const f = await changeOrderStatus(store, gone.id, { from: "on_the_way", to: "failed", rejectReason: "Nem volt otthon" }, "pult", NOW);
+    expect(f.ok && f.order.status).toBe("failed");
+    expect(f.ok && f.order.paymentStatus).toBe("unpaid");
+    expect((await store.getTracking(gone.trackingToken))?.status).toBe("failed");
+
+    const day = settlementDay(await store.listOrdersSince("2026-11-26T00:00:00Z"), "2026-11-27");
+    const peti = day.couriers[0];
+    expect(peti.delivered.map((o) => o.id)).toEqual([ok.id]);
+    expect(peti.failed.map((o) => o.id)).toEqual([gone.id]);
+    expect(peti.cash).toBe(ok.total);
+    expect(await settleCourierDay(store, "2026-11-27", "Peti", "admin")).toEqual({ ok: true, settled: 1 });
+
+    const stats = buildStats(await store.listOrdersSince("2026-11-20T00:00:00Z"), NOW);
+    expect(stats.today.orderCount).toBe(1);
+    expect(stats.today.rejectedCount).toBe(1);
+  });
+
+  it("is not offered for pickup orders or before the order leaves", async () => {
+    const o = await newOrder();
+    expect((await changeOrderStatus(store, o.id, { from: "new", to: "failed" }, "pult", NOW)).ok).toBe(false);
+  });
+});
+
+describe("phone orders", () => {
+  it("start as accepted, are marked as phone orders and skip the online pause", async () => {
+    await store.updateSettings({ acceptingOrders: false });
+    expect((await placeOrder(order, store, NOW)).ok).toBe(false);
+    const r = await placeOrder(order, store, NOW, { by: "pult@erdens.hu", etaMinutes: 25 });
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    expect(r.order.status).toBe("accepted");
+    expect(r.order.source).toBe("phone");
+    expect(r.order.etaMinutes).toBe(25);
+    expect(r.order.statusHistory.map((h) => [h.status, h.by])).toEqual([
+      ["new", "pult@erdens.hu"],
+      ["accepted", "pult@erdens.hu"],
+    ]);
+    // It then goes out like any other order and counts for the courier.
+    await changeOrderStatus(store, r.order.id, { from: "accepted", to: "on_the_way", courier: "Peti" }, "pult", NOW);
+    await changeOrderStatus(store, r.order.id, { from: "on_the_way", to: "completed" }, "pult", NOW);
+    const day = settlementDay(await store.listOrdersSince("2026-11-26T00:00:00Z"), "2026-11-27");
+    expect(day.couriers[0].cash).toBe(r.order.total);
+  });
+});
+
+describe("returning customers and blocked numbers", () => {
+  it("records the number's earlier orders on each new order", async () => {
+    const first = await newOrder();
+    expect(first.customerHistory).toEqual({ completed: 0, problems: 0 });
+    await changeOrderStatus(store, first.id, { from: "new", to: "accepted", etaMinutes: 30 }, "pult", NOW);
+    await changeOrderStatus(store, first.id, { from: "accepted", to: "on_the_way" }, "pult", NOW);
+    await changeOrderStatus(store, first.id, { from: "on_the_way", to: "completed" }, "pult", NOW);
+    const bad = await newOrder();
+    await changeOrderStatus(store, bad.id, { from: "new", to: "rejected", rejectReason: "Kamu" }, "pult", NOW);
+    const third = await newOrder();
+    expect(third.customerHistory).toEqual({ completed: 1, problems: 1 });
+  });
+
+  it("refuses online orders from a blocked number but staff can still enter one", async () => {
+    await store.blockPhone({ phone: "+36301234567", by: "admin", at: NOW.toISOString() });
+    const r = await placeOrder(order, store, NOW);
+    expect(r.ok).toBe(false);
+    expect(!r.ok && r.status).toBe(403);
+    expect((await placeOrder(order, store, NOW, { by: "pult" })).ok).toBe(true);
+    await store.unblockPhone("+36301234567");
+    expect((await placeOrder(order, store, NOW)).ok).toBe(true);
+  });
+});

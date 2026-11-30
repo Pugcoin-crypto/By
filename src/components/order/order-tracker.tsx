@@ -58,6 +58,7 @@ export function OrderTracker({ token, initial, phone }: { token: string; initial
   const steps: OrderStatus[] = ["new", "accepted", tracking.fulfillment === "delivery" ? "on_the_way" : "ready", "completed"];
   const currentIndex = steps.indexOf(tracking.status);
   const rejected = tracking.status === "rejected";
+  const failed = tracking.status === "failed";
   const done = tracking.status === "completed";
   const eta = timeFmt.format(new Date(tracking.etaAt));
 
@@ -66,7 +67,12 @@ export function OrderTracker({ token, initial, phone }: { token: string; initial
       <p className="text-text-custom-2">Rendelésszám</p>
       <h1 className="rune text-4xl text-white">{tracking.number}</h1>
 
-      {rejected ? (
+      {failed ? (
+        <div className="mt-6 rounded-card border border-red-400/40 bg-red-500/10 p-5" role="status">
+          <p className="text-lg font-bold text-red-300">A futár nem tudta átadni a rendelést.</p>
+          <p className="mt-2 text-white/70">Hívj minket, és megbeszéljük: {formatHungarianPhone(phone)}</p>
+        </div>
+      ) : rejected ? (
         <div className="mt-6 rounded-card border border-red-400/40 bg-red-500/10 p-5" role="status">
           <p className="text-lg font-bold text-red-300">A rendelést sajnos nem tudjuk teljesíteni.</p>
           {tracking.rejectReason && <p className="mt-2 text-white/80">Indok: {tracking.rejectReason}</p>}

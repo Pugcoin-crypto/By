@@ -6,19 +6,21 @@ import { nextStatuses, STATUS_LABELS_ADMIN } from "@/lib/order-status";
 import { formatHungarianPhone } from "@/lib/phone";
 import { describeModifiers, formatHuf } from "@/lib/pricing";
 import type { Order, OrderStatus, StoreSettings } from "@/lib/types";
+import { useStaff } from "./admin-shell";
 import { adminFetch } from "./api";
 import { PushToggle } from "./push-toggle";
 
 const POLL_MS = 5000;
 const WINDOW_HOURS = 18;
 const ETA_CHOICES = [20, 30, 45, 60, 90];
+const FAIL_REASONS = ["Nem volt otthon", "Nem vette fel a telefont", "Visszautasította", "Rossz cím"];
 const timeFmt = new Intl.DateTimeFormat("hu-HU", { timeZone: "Europe/Budapest", hour: "2-digit", minute: "2-digit" });
 
 const COLUMNS: { id: string; title: string; statuses: OrderStatus[] }[] = [
   { id: "new", title: "Új", statuses: ["new"] },
   { id: "kitchen", title: "Készül", statuses: ["accepted"] },
   { id: "out", title: "Úton / Átvehető", statuses: ["on_the_way", "ready"] },
-  { id: "done", title: "Lezárt ma", statuses: ["completed", "rejected"] },
+  { id: "done", title: "Lezárt ma", statuses: ["completed", "rejected", "failed"] },
 ];
 
 /** Live order list: Firestore listener when available, otherwise polling the admin API. */
@@ -112,11 +114,20 @@ function rememberCourier(name: string) {
 export function OrderBoard() {
   const { orders, error, refresh, setOrders } = useLiveOrders();
   const [couriers, setCouriers] = useState<string[]>([]);
+  const [blocked, setBlocked] = useState<Set<string>>(new Set());
+  const loadBlocked = useCallback(
+    () =>
+      adminFetch<{ blocked: { phone: string }[] }>("/api/admin/blocked")
+        .then((r) => setBlocked(new Set(r.blocked.map((b) => b.phone))))
+        .catch(() => {}),
+    [],
+  );
   useEffect(() => {
     adminFetch<StoreSettings>("/api/admin/settings")
       .then((s) => setCouriers(s.couriers ?? []))
       .catch(() => {});
-  }, []);
+    void loadBlocked();
+  }, [loadBlocked]);
   const [soundOn, setSoundOn] = useState(false);
   const [mobileColumn, setMobileColumn] = useState("new");
   const audio = useRef<AudioContext | null>(null);
@@ -169,6 +180,9 @@ export function OrderBoard() {
             🔔 Hang: BE
           </button>
         )}
+        <a href="/admin/uj-rendeles" className="h-10 content-center rounded-full bg-surface-2 px-4 text-sm font-bold text-white">
+          📞 Telefonos rendelés
+        </a>
         <PushToggle />
         {error && <span className="text-sm text-red-300">{error}</span>}
       </div>
@@ -198,7 +212,15 @@ export function OrderBoard() {
               <div className="grid gap-3">
                 {grouped[c.id].length === 0 && <p className="rounded-card border border-dashed border-white/10 p-6 text-center text-sm text-white/40">Nincs rendelés</p>}
                 {grouped[c.id].map((o) => (
-                  <OrderCard key={o.id} order={o} couriers={couriers} onChange={replace} onConflict={refresh} />
+                  <OrderCard
+                    key={o.id}
+                    order={o}
+                    couriers={couriers}
+                    blocked={blocked.has(o.customer.phone)}
+                    onBlockedChange={loadBlocked}
+                    onChange={replace}
+                    onConflict={refresh}
+                  />
                 ))}
               </div>
             </section>
@@ -212,14 +234,36 @@ export function OrderBoard() {
 function OrderCard({
   order,
   couriers,
+  blocked,
+  onBlockedChange,
   onChange,
   onConflict,
 }: {
   order: Order;
   couriers: string[];
+  blocked: boolean;
+  onBlockedChange: () => void;
   onChange: (o: Order) => void;
   onConflict: () => void;
 }) {
+  const staff = useStaff();
+  const [blocking, setBlocking] = useState(false);
+  const toggleBlock = async () => {
+    setBusy(true);
+    setError(null);
+    try {
+      await adminFetch("/api/admin/blocked", {
+        method: blocked ? "DELETE" : "POST",
+        body: blocked ? { phone: order.customer.phone } : { phone: order.customer.phone, reason: `${order.number}: ${order.customer.name}` },
+      });
+      setBlocking(false);
+      onBlockedChange();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Hiba");
+    } finally {
+      setBusy(false);
+    }
+  };
   const [eta, setEta] = useState(order.etaMinutes);
   const [courier, setCourier] = useState<string | null>(null);
   const [editingCourier, setEditingCourier] = useState(false);
@@ -228,9 +272,11 @@ function OrderCard({
   const [reason, setReason] = useState("");
   const [error, setError] = useState<string | null>(null);
   const isNew = order.status === "new";
-  const forward = nextStatuses(order.status, order.fulfillment).filter((s) => s !== "rejected")[0];
+  const forward = nextStatuses(order.status, order.fulfillment).filter((s) => s !== "rejected" && s !== "failed")[0];
   const canReject = nextStatuses(order.status, order.fulfillment).includes("rejected");
-  const closed = order.status === "completed" || order.status === "rejected";
+  const canFail = nextStatuses(order.status, order.fulfillment).includes("failed");
+  const [failing, setFailing] = useState(false);
+  const closed = order.status === "completed" || order.status === "rejected" || order.status === "failed";
   const pickingCourier = forward === "on_the_way" && couriers.length > 0;
   const chosenCourier = courier ?? (pickingCourier ? (couriers.find((c) => c === readLastCourier()) ?? (couriers.length === 1 ? couriers[0] : null)) : null);
   const canChangeCourier =
@@ -263,6 +309,7 @@ function OrderCard({
         <div>
           <p className="text-lg font-bold">{order.number}</p>
           <p className="text-xs text-text-custom-2">
+            {order.source === "phone" && "📞 "}
             {timeFmt.format(new Date(order.createdAt))} · {order.fulfillment === "delivery" ? "Kiszállítás" : "Elvitel"} ·{" "}
             {order.paymentMethod === "cash" ? "Készpénz" : "Kártya"}
           </p>
@@ -279,6 +326,7 @@ function OrderCard({
         <a href={`tel:${order.customer.phone}`} className="text-tertiary underline-offset-2 hover:underline">
           {formatHungarianPhone(order.customer.phone)}
         </a>
+        <CustomerBadges history={order.customerHistory} blocked={blocked} />
         {order.address && (
           <p className="mt-1 text-white/80">
             {order.address.zip} {order.address.city}, {order.address.street}
@@ -286,6 +334,16 @@ function OrderCard({
             {order.address.door && ` ${order.address.door}. ajtó`}
             {order.address.bell && ` · csengő: ${order.address.bell}`}
           </p>
+        )}
+        {order.address && (
+          <a
+            href={directionsUrl(order.address)}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="mt-2 inline-flex h-9 items-center gap-1.5 rounded-button bg-surface-2 px-3 text-sm font-bold hover:bg-white/10"
+          >
+            🧭 Útvonal (Google Térkép)
+          </a>
         )}
       </div>
 
@@ -325,6 +383,7 @@ function OrderCard({
       )}
       {order.note && <p className="mt-3 rounded-button bg-secondary/15 px-3 py-2 text-sm">📝 {order.note}</p>}
       {order.status === "rejected" && order.rejectReason && <p className="mt-3 text-sm text-red-300">Elutasítva: {order.rejectReason}</p>}
+      {order.status === "failed" && <p className="mt-3 text-sm text-red-300">Sikertelen kiszállítás: {order.rejectReason ?? "a vevő nem vette át"}</p>}
 
       {!closed && (
         <div className="mt-4 grid gap-2">
@@ -366,6 +425,31 @@ function OrderCard({
               </button>
             </>
           )}
+          {canFail &&
+            (failing ? (
+              <div className="grid gap-2 rounded-button bg-red-500/10 p-2">
+                <p className="text-sm font-bold text-red-300">Nem sikerült kiszállítani?</p>
+                <div className="flex flex-wrap gap-1.5">
+                  {FAIL_REASONS.map((r) => (
+                    <button
+                      key={r}
+                      disabled={busy}
+                      onClick={() => act({ action: "status", from: order.status, to: "failed", rejectReason: r })}
+                      className="h-9 rounded-full bg-surface-2 px-3 text-sm font-bold text-white/90 disabled:opacity-40"
+                    >
+                      {r}
+                    </button>
+                  ))}
+                </div>
+                <button onClick={() => setFailing(false)} className="h-9 rounded-button text-sm text-white/60">
+                  Mégse
+                </button>
+              </div>
+            ) : (
+              <button onClick={() => setFailing(true)} className="h-10 rounded-button text-sm text-red-300 hover:bg-red-500/10">
+                Nem sikerült kiszállítani…
+              </button>
+            ))}
           {canReject &&
             (rejecting ? (
               <div className="grid gap-2">
@@ -396,8 +480,38 @@ function OrderCard({
             ))}
         </div>
       )}
-      <div className="mt-2 flex justify-end">
-        <a href={`/admin/nyomtatas/${order.id}`} target="_blank" className="text-sm text-white/60 underline-offset-2 hover:text-white hover:underline">
+      {blocking && (
+        <div className="mt-3 grid gap-2 rounded-button bg-red-500/10 p-3 text-sm">
+          <p>
+            Letiltod a(z) <strong>{formatHungarianPhone(order.customer.phone)}</strong> számot? Erről a számról online nem lehet majd rendelni.
+          </p>
+          <div className="flex gap-2">
+            <button disabled={busy} onClick={toggleBlock} className="h-10 flex-1 rounded-button bg-red-500/80 font-bold text-white disabled:opacity-40">
+              Tiltás
+            </button>
+            <button onClick={() => setBlocking(false)} className="h-10 rounded-button px-3 text-white/60">
+              Mégse
+            </button>
+          </div>
+        </div>
+      )}
+      <div className="mt-2 flex items-center justify-between gap-3">
+        {blocked ? (
+          staff.role === "admin" ? (
+            <button disabled={busy} onClick={toggleBlock} className="text-sm text-white/60 underline-offset-2 hover:text-white hover:underline">
+              Tiltás feloldása
+            </button>
+          ) : (
+            <span />
+          )
+        ) : (
+          !blocking && (
+            <button onClick={() => setBlocking(true)} className="text-sm text-white/40 underline-offset-2 hover:text-red-300 hover:underline">
+              🚫 Szám tiltása
+            </button>
+          )
+        )}
+        <a href={`/admin/nyomtatas/${order.id}`} target="_blank" className="ml-auto text-sm text-white/60 underline-offset-2 hover:text-white hover:underline">
           🖨 Konyhai cetli
         </a>
       </div>
@@ -422,4 +536,27 @@ function CourierPicker({ label, couriers, value, onPick }: { label: string; cour
       ))}
     </div>
   );
+}
+
+function CustomerBadges({ history, blocked }: { history?: Order["customerHistory"]; blocked: boolean }) {
+  if (!history && !blocked) return null;
+  return (
+    <div className="mt-1.5 flex flex-wrap gap-1.5 text-xs font-bold">
+      {blocked && <span className="rounded-full bg-red-500/25 px-2 py-0.5 text-red-200">🚫 Tiltott szám</span>}
+      {history &&
+        (history.completed === 0 ? (
+          <span className="rounded-full bg-white/10 px-2 py-0.5 text-white/80">Új vevő</span>
+        ) : (
+          <span className="rounded-full bg-green-500/15 px-2 py-0.5 text-green-300">↺ Visszatérő · {history.completed} korábbi rendelés</span>
+        ))}
+      {history && history.problems > 0 && (
+        <span className="rounded-full bg-red-500/15 px-2 py-0.5 text-red-300">⚠ {history.problems} elutasított / sikertelen</span>
+      )}
+    </div>
+  );
+}
+
+/** Google Maps directions to a delivery address; opens the Maps app on phones. */
+function directionsUrl(a: { zip: string; city: string; street: string }) {
+  return `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(`${a.street}, ${a.zip} ${a.city}, Magyarország`)}`;
 }

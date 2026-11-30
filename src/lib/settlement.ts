@@ -8,6 +8,8 @@ export interface CourierDay {
   delivered: Order[];
   /** Still on the way. */
   open: Order[];
+  /** Taken out but not delivered (customer not home, refused). Not counted in the money. */
+  failed: Order[];
   /** Cash the courier has to hand in. */
   cash: number;
   /** Already paid on the card terminal. */
@@ -27,14 +29,15 @@ export interface SettlementDay {
 export function settlementDay(orders: Order[], date: string, timeZone = "Europe/Budapest"): SettlementDay {
   const byCourier = new Map<string, CourierDay>();
   const day = orders
-    .filter((o) => o.fulfillment === "delivery" && (o.status === "on_the_way" || o.status === "completed"))
+    .filter((o) => o.fulfillment === "delivery" && (o.status === "on_the_way" || o.status === "completed" || o.status === "failed"))
     .filter((o) => localDate(new Date(o.createdAt), timeZone) === date)
     .sort((a, b) => a.createdAt.localeCompare(b.createdAt));
 
   for (const o of day) {
     const name = o.courier ?? "";
-    const c = byCourier.get(name) ?? { name, delivered: [], open: [], cash: 0, card: 0, total: 0, settled: false };
+    const c = byCourier.get(name) ?? { name, delivered: [], open: [], failed: [], cash: 0, card: 0, total: 0, settled: false };
     if (o.status === "on_the_way") c.open.push(o);
+    else if (o.status === "failed") c.failed.push(o);
     else {
       c.delivered.push(o);
       if (o.paymentMethod === "cash") c.cash += o.total;

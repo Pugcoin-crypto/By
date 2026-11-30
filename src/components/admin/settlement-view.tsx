@@ -143,6 +143,19 @@ function CourierCard({ date, c, onSettled }: { date: string; c: CourierDay; onSe
           Még {c.open.length} rendelés úton van ({c.open.map((o) => o.number).join(", ")}). Lezárás előtt jelöld őket teljesítettnek a Rendelések oldalon.
         </p>
       )}
+      {c.failed.length > 0 && (
+        <div className="mt-4 rounded-button bg-red-500/10 px-3 py-2 text-sm">
+          <p className="font-bold text-red-300">Sikertelen kiszállítás ({c.failed.length} db, nincs benne az összegben)</p>
+          <ul className="mt-1 grid gap-0.5 text-white/80">
+            {c.failed.map((o) => (
+              <li key={o.id}>
+                {o.number} · {o.address ? `${o.address.city}, ${o.address.street}` : "–"} · {formatHuf(o.total)}
+                {o.rejectReason && <span className="text-white/60"> · {o.rejectReason}</span>}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
       {error && <p className="mt-3 text-sm text-red-300">{error}</p>}
 
       {c.delivered.length > 0 && (

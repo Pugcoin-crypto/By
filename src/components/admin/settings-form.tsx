@@ -330,7 +330,7 @@ function SpecialDays({ days, onChange }: { days: SpecialDay[]; onChange: (d: Spe
                   value={d.note ?? ""}
                   onChange={(e) => update(d.date, { note: e.target.value || undefined })}
                   maxLength={80}
-                  placeholder="Üzenet a vevőknek (nem kötelező), pl. Boldog karácsonyt!"
+                  placeholder="Üzenet a vevőknek (nem kötelező)"
                   className="h-10 rounded-button bg-surface px-3 text-sm"
                 />
               </li>

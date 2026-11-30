@@ -121,7 +121,7 @@ export function PhoneOrderForm() {
   const input = "h-11 w-full rounded-button bg-surface-2 px-3 outline-none focus:ring-2 focus:ring-secondary";
 
   return (
-    <div className="storefront mx-auto grid max-w-6xl gap-6 p-4 lg:grid-cols-[1fr_24rem]">
+    <div className="storefront mx-auto grid max-w-6xl gap-6 p-4 pb-28 lg:grid-cols-[1fr_24rem] lg:pb-4">
       <section>
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h1 className="text-2xl font-bold">📞 Telefonos rendelés</h1>
@@ -150,9 +150,9 @@ export function PhoneOrderForm() {
         </div>
       </section>
 
-      <form onSubmit={submit} noValidate className="grid h-fit gap-4 rounded-card bg-surface p-4 lg:sticky lg:top-28">
+      <form id="phone-order-form" onSubmit={submit} noValidate className="grid h-fit scroll-mt-28 gap-4 rounded-card bg-surface p-4 lg:sticky lg:top-28">
         <Block title="Tételek">
-          {priced.length === 0 && <p className="text-sm text-white/50">Válassz a bal oldali listából.</p>}
+          {priced.length === 0 && <p className="text-sm text-white/50">Koppints egy termékre a listában.</p>}
           <ul className="grid gap-2">
             {priced.map((r) => (
               <li key={r.line.key} className="flex items-start gap-2 text-sm">
@@ -282,6 +282,19 @@ export function PhoneOrderForm() {
           {busy ? "Mentés…" : "Rendelés rögzítése"}
         </button>
       </form>
+
+      {lines.length > 0 && (
+        <button
+          type="button"
+          onClick={() => document.getElementById("phone-order-form")?.scrollIntoView({ behavior: "smooth" })}
+          className="fixed inset-x-4 bottom-4 z-30 flex h-14 items-center justify-between rounded-button bg-secondary px-5 font-bold text-white shadow-lg lg:hidden"
+        >
+          <span>
+            {lines.reduce((n, l) => n + l.quantity, 0)} tétel · {formatHuf(subtotal + fee)}
+          </span>
+          <span>Tovább ↓</span>
+        </button>
+      )}
 
       {open && <ProductSheet product={open} onClose={() => setOpen(null)} onAdded={() => setOpen(null)} onAdd={add} />}
     </div>

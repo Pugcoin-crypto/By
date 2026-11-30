@@ -335,6 +335,16 @@ function OrderCard({
             {order.address.bell && ` · csengő: ${order.address.bell}`}
           </p>
         )}
+        {order.address && (
+          <a
+            href={directionsUrl(order.address)}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="mt-2 inline-flex h-9 items-center gap-1.5 rounded-button bg-surface-2 px-3 text-sm font-bold hover:bg-white/10"
+          >
+            🧭 Útvonal (Google Térkép)
+          </a>
+        )}
       </div>
 
       <ul className="mt-3 grid gap-1.5 border-t border-white/10 pt-3 text-sm">
@@ -544,4 +554,9 @@ function CustomerBadges({ history, blocked }: { history?: Order["customerHistory
       )}
     </div>
   );
+}
+
+/** Google Maps directions to a delivery address; opens the Maps app on phones. */
+function directionsUrl(a: { zip: string; city: string; street: string }) {
+  return `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(`${a.street}, ${a.zip} ${a.city}, Magyarország`)}`;
 }

@@ -13,6 +13,7 @@ import type {
   OrderTracking,
   Product,
   PushSubscriptionRecord,
+  BlockedPhone,
   StoreSettings,
   VapidKeys,
 } from "@/lib/types";
@@ -41,6 +42,8 @@ export interface Store {
   getOrder(id: string): Promise<Order | null>;
   getTracking(token: string): Promise<OrderTracking | null>;
   listOrdersSince(sinceIso: string): Promise<Order[]>;
+  /** Most recent orders from one (normalised) phone number. */
+  listOrdersByPhone(phone: string, limit?: number): Promise<Order[]>;
   /** Applies `patch` if `expectedStatus` still holds; returns the new order or null on conflict. */
   updateOrder(id: string, expectedStatus: OrderStatus, patch: OrderPatch): Promise<Order | null>;
 
@@ -60,6 +63,12 @@ export interface Store {
   listPushSubscriptions(): Promise<PushSubscriptionRecord[]>;
   savePushSubscription(sub: PushSubscriptionRecord): Promise<void>;
   deletePushSubscription(id: string): Promise<void>;
+
+  // Blocked phone numbers (personal data, so not in the public settings document).
+  getBlockedPhone(phone: string): Promise<BlockedPhone | null>;
+  listBlockedPhones(): Promise<BlockedPhone[]>;
+  blockPhone(entry: BlockedPhone): Promise<void>;
+  unblockPhone(phone: string): Promise<void>;
 }
 
 let instance: Store | undefined;

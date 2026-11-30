@@ -10,6 +10,7 @@ import type {
   OrderTracking,
   Product,
   PushSubscriptionRecord,
+  BlockedPhone,
   StoreSettings,
   VapidKeys,
 } from "@/lib/types";
@@ -28,6 +29,7 @@ export const COLLECTIONS = {
   /** Server-only secrets (VAPID keys). Firestore rules deny all client access. */
   private: "private",
   pushSubscriptions: "pushSubscriptions",
+  blockedPhones: "blockedPhones",
 } as const;
 
 export function getAdminDb(): Firestore {
@@ -121,6 +123,14 @@ export function createFirestoreStore(): Store {
       const snap = await db.collection(C.orders).where("createdAt", ">=", sinceIso).orderBy("createdAt", "desc").get();
       return snap.docs.map((d) => withId<Order>(d));
     },
+    async listOrdersByPhone(phone, limit = 50) {
+      // Equality only (no orderBy), so Firestore's automatic single-field index is enough.
+      const snap = await db.collection(C.orders).where("customer.phone", "==", phone).limit(200).get();
+      return snap.docs
+        .map((d) => withId<Order>(d))
+        .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+        .slice(0, limit);
+    },
     async updateOrder(id, expectedStatus, patch) {
       const ref = db.collection(C.orders).doc(id);
       return db.runTransaction(async (tx) => {
@@ -182,6 +192,20 @@ export function createFirestoreStore(): Store {
     },
     async deletePushSubscription(id) {
       await db.collection(C.pushSubscriptions).doc(id).delete();
+    },
+    async getBlockedPhone(phone) {
+      const snap = await db.collection(C.blockedPhones).doc(phone).get();
+      return snap.exists ? (snap.data() as BlockedPhone) : null;
+    },
+    async listBlockedPhones() {
+      const snap = await db.collection(C.blockedPhones).get();
+      return snap.docs.map((d) => d.data() as BlockedPhone).sort((a, b) => b.at.localeCompare(a.at));
+    },
+    async blockPhone(entry) {
+      await db.collection(C.blockedPhones).doc(entry.phone).set(stripUndefined(entry));
+    },
+    async unblockPhone(phone) {
+      await db.collection(C.blockedPhones).doc(phone).delete();
     },
   };
 }

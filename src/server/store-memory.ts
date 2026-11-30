@@ -1,6 +1,6 @@
 import "server-only";
 import { seedCatalog, seedSettings, seedZones } from "@/lib/menu-seed";
-import type { Catalog, DeliveryZone, Order, PushSubscriptionRecord, StoreSettings, VapidKeys } from "@/lib/types";
+import type { BlockedPhone, Catalog, DeliveryZone, Order, PushSubscriptionRecord, StoreSettings, VapidKeys } from "@/lib/types";
 import type { NewOrder, Store } from "./store";
 import { FIRST_ORDER_NUMBER, formatOrderNumber, toTracking } from "./tracking";
 
@@ -13,6 +13,7 @@ interface MemoryState {
   next: number;
   vapid?: VapidKeys;
   push?: Map<string, PushSubscriptionRecord>;
+  blocked?: Map<string, BlockedPhone>;
 }
 
 const clone = <T,>(v: T): T => structuredClone(v);
@@ -72,6 +73,13 @@ export function createMemoryStore(initial?: Partial<Pick<MemoryState, "catalog" 
         .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
         .map(clone);
     },
+    async listOrdersByPhone(phone, limit = 50) {
+      return [...state.orders.values()]
+        .filter((o) => o.customer.phone === phone)
+        .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+        .slice(0, limit)
+        .map(clone);
+    },
     async updateOrder(id, expectedStatus, patch) {
       const o = state.orders.get(id);
       if (!o || o.status !== expectedStatus) return null;
@@ -119,6 +127,19 @@ export function createMemoryStore(initial?: Partial<Pick<MemoryState, "catalog" 
     },
     async deletePushSubscription(id) {
       state.push?.delete(id);
+    },
+    async getBlockedPhone(phone) {
+      const b = state.blocked?.get(phone);
+      return b ? clone(b) : null;
+    },
+    async listBlockedPhones() {
+      return [...(state.blocked?.values() ?? [])].map(clone).sort((a, b) => b.at.localeCompare(a.at));
+    },
+    async blockPhone(entry) {
+      (state.blocked ??= new Map()).set(entry.phone, clone(entry));
+    },
+    async unblockPhone(phone) {
+      state.blocked?.delete(phone);
     },
   };
 }

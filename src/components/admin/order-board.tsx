@@ -6,6 +6,7 @@ import { nextStatuses, STATUS_LABELS_ADMIN } from "@/lib/order-status";
 import { formatHungarianPhone } from "@/lib/phone";
 import { describeModifiers, formatHuf } from "@/lib/pricing";
 import type { Order, OrderStatus, StoreSettings } from "@/lib/types";
+import { useStaff } from "./admin-shell";
 import { adminFetch } from "./api";
 import { PushToggle } from "./push-toggle";
 
@@ -113,11 +114,20 @@ function rememberCourier(name: string) {
 export function OrderBoard() {
   const { orders, error, refresh, setOrders } = useLiveOrders();
   const [couriers, setCouriers] = useState<string[]>([]);
+  const [blocked, setBlocked] = useState<Set<string>>(new Set());
+  const loadBlocked = useCallback(
+    () =>
+      adminFetch<{ blocked: { phone: string }[] }>("/api/admin/blocked")
+        .then((r) => setBlocked(new Set(r.blocked.map((b) => b.phone))))
+        .catch(() => {}),
+    [],
+  );
   useEffect(() => {
     adminFetch<StoreSettings>("/api/admin/settings")
       .then((s) => setCouriers(s.couriers ?? []))
       .catch(() => {});
-  }, []);
+    void loadBlocked();
+  }, [loadBlocked]);
   const [soundOn, setSoundOn] = useState(false);
   const [mobileColumn, setMobileColumn] = useState("new");
   const audio = useRef<AudioContext | null>(null);
@@ -202,7 +212,15 @@ export function OrderBoard() {
               <div className="grid gap-3">
                 {grouped[c.id].length === 0 && <p className="rounded-card border border-dashed border-white/10 p-6 text-center text-sm text-white/40">Nincs rendelés</p>}
                 {grouped[c.id].map((o) => (
-                  <OrderCard key={o.id} order={o} couriers={couriers} onChange={replace} onConflict={refresh} />
+                  <OrderCard
+                    key={o.id}
+                    order={o}
+                    couriers={couriers}
+                    blocked={blocked.has(o.customer.phone)}
+                    onBlockedChange={loadBlocked}
+                    onChange={replace}
+                    onConflict={refresh}
+                  />
                 ))}
               </div>
             </section>
@@ -216,14 +234,36 @@ export function OrderBoard() {
 function OrderCard({
   order,
   couriers,
+  blocked,
+  onBlockedChange,
   onChange,
   onConflict,
 }: {
   order: Order;
   couriers: string[];
+  blocked: boolean;
+  onBlockedChange: () => void;
   onChange: (o: Order) => void;
   onConflict: () => void;
 }) {
+  const staff = useStaff();
+  const [blocking, setBlocking] = useState(false);
+  const toggleBlock = async () => {
+    setBusy(true);
+    setError(null);
+    try {
+      await adminFetch("/api/admin/blocked", {
+        method: blocked ? "DELETE" : "POST",
+        body: blocked ? { phone: order.customer.phone } : { phone: order.customer.phone, reason: `${order.number}: ${order.customer.name}` },
+      });
+      setBlocking(false);
+      onBlockedChange();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Hiba");
+    } finally {
+      setBusy(false);
+    }
+  };
   const [eta, setEta] = useState(order.etaMinutes);
   const [courier, setCourier] = useState<string | null>(null);
   const [editingCourier, setEditingCourier] = useState(false);
@@ -286,6 +326,7 @@ function OrderCard({
         <a href={`tel:${order.customer.phone}`} className="text-tertiary underline-offset-2 hover:underline">
           {formatHungarianPhone(order.customer.phone)}
         </a>
+        <CustomerBadges history={order.customerHistory} blocked={blocked} />
         {order.address && (
           <p className="mt-1 text-white/80">
             {order.address.zip} {order.address.city}, {order.address.street}
@@ -429,8 +470,38 @@ function OrderCard({
             ))}
         </div>
       )}
-      <div className="mt-2 flex justify-end">
-        <a href={`/admin/nyomtatas/${order.id}`} target="_blank" className="text-sm text-white/60 underline-offset-2 hover:text-white hover:underline">
+      {blocking && (
+        <div className="mt-3 grid gap-2 rounded-button bg-red-500/10 p-3 text-sm">
+          <p>
+            Letiltod a(z) <strong>{formatHungarianPhone(order.customer.phone)}</strong> számot? Erről a számról online nem lehet majd rendelni.
+          </p>
+          <div className="flex gap-2">
+            <button disabled={busy} onClick={toggleBlock} className="h-10 flex-1 rounded-button bg-red-500/80 font-bold text-white disabled:opacity-40">
+              Tiltás
+            </button>
+            <button onClick={() => setBlocking(false)} className="h-10 rounded-button px-3 text-white/60">
+              Mégse
+            </button>
+          </div>
+        </div>
+      )}
+      <div className="mt-2 flex items-center justify-between gap-3">
+        {blocked ? (
+          staff.role === "admin" ? (
+            <button disabled={busy} onClick={toggleBlock} className="text-sm text-white/60 underline-offset-2 hover:text-white hover:underline">
+              Tiltás feloldása
+            </button>
+          ) : (
+            <span />
+          )
+        ) : (
+          !blocking && (
+            <button onClick={() => setBlocking(true)} className="text-sm text-white/40 underline-offset-2 hover:text-red-300 hover:underline">
+              🚫 Szám tiltása
+            </button>
+          )
+        )}
+        <a href={`/admin/nyomtatas/${order.id}`} target="_blank" className="ml-auto text-sm text-white/60 underline-offset-2 hover:text-white hover:underline">
           🖨 Konyhai cetli
         </a>
       </div>
@@ -453,6 +524,24 @@ function CourierPicker({ label, couriers, value, onPick }: { label: string; cour
           🛵 {c}
         </button>
       ))}
+    </div>
+  );
+}
+
+function CustomerBadges({ history, blocked }: { history?: Order["customerHistory"]; blocked: boolean }) {
+  if (!history && !blocked) return null;
+  return (
+    <div className="mt-1.5 flex flex-wrap gap-1.5 text-xs font-bold">
+      {blocked && <span className="rounded-full bg-red-500/25 px-2 py-0.5 text-red-200">🚫 Tiltott szám</span>}
+      {history &&
+        (history.completed === 0 ? (
+          <span className="rounded-full bg-white/10 px-2 py-0.5 text-white/80">Új vevő</span>
+        ) : (
+          <span className="rounded-full bg-green-500/15 px-2 py-0.5 text-green-300">↺ Visszatérő · {history.completed} korábbi rendelés</span>
+        ))}
+      {history && history.problems > 0 && (
+        <span className="rounded-full bg-red-500/15 px-2 py-0.5 text-red-300">⚠ {history.problems} elutasított / sikertelen</span>
+      )}
     </div>
   );
 }

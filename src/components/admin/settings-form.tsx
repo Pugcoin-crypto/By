@@ -1,7 +1,8 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
+import { formatHungarianPhone } from "@/lib/phone";
 import type { DeliveryZone, StoreSettings } from "@/lib/types";
 import { adminFetch } from "./api";
 import { Switch } from "./switch";
@@ -88,6 +89,10 @@ export function SettingsForm({ settings, zones }: { settings: StoreSettings; zon
         <CourierList couriers={s.couriers ?? []} onChange={(couriers) => setS({ ...s, couriers })} />
       </Card>
 
+
+      <Card title="Tiltott telefonszámok">
+        <BlockedPhones />
+      </Card>
 
       <Card title="Szállítási zónák">
         <div className="grid gap-3">
@@ -202,6 +207,65 @@ function CourierList({ couriers, onChange }: { couriers: string[]; onChange: (c:
         </button>
       </div>
       <p className="text-xs text-text-custom-2">A változás a Mentés gombbal lesz végleges.</p>
+    </div>
+  );
+}
+
+function BlockedPhones() {
+  const [list, setList] = useState<{ phone: string; reason?: string; at: string }[] | null>(null);
+  const [phone, setPhone] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const [version, setVersion] = useState(0);
+
+  useEffect(() => {
+    let cancelled = false;
+    adminFetch<{ blocked: { phone: string; reason?: string; at: string }[] }>("/api/admin/blocked").then(
+      (r) => !cancelled && setList(r.blocked),
+      () => !cancelled && setList([]),
+    );
+    return () => {
+      cancelled = true;
+    };
+  }, [version]);
+
+  const run = async (method: "POST" | "DELETE", value: string) => {
+    setError(null);
+    try {
+      await adminFetch("/api/admin/blocked", { method, body: { phone: value } });
+      setPhone("");
+      setVersion((v) => v + 1);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Hiba");
+    }
+  };
+
+  return (
+    <div className="grid gap-3">
+      <p className="-mt-2 text-sm text-text-custom-2">Ezekről a számokról nem lehet online rendelni. A rendelés kártyáján a „Szám tiltása” gombbal is felveheted őket.</p>
+      {list === null ? (
+        <p className="text-sm text-white/50">Betöltés…</p>
+      ) : list.length === 0 ? (
+        <p className="text-sm text-white/50">Nincs tiltott szám.</p>
+      ) : (
+        <ul className="grid gap-2">
+          {list.map((b) => (
+            <li key={b.phone} className="flex flex-wrap items-center gap-3 rounded-button bg-surface-2 px-3 py-2 text-sm">
+              <span className="font-bold tabular-nums">{formatHungarianPhone(b.phone)}</span>
+              {b.reason && <span className="text-white/60">{b.reason}</span>}
+              <button type="button" onClick={() => run("DELETE", b.phone)} className="ml-auto text-white/60 underline-offset-2 hover:text-white hover:underline">
+                Feloldás
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+      <div className="flex gap-2">
+        <input value={phone} onChange={(e) => setPhone(e.target.value)} type="tel" placeholder="Telefonszám" className="h-11 flex-1 rounded-button bg-surface-2 px-3" aria-label="Tiltandó telefonszám" />
+        <button type="button" onClick={() => phone.trim() && run("POST", phone)} className="h-11 rounded-button bg-surface-2 px-4 text-sm font-bold">
+          Tiltás
+        </button>
+      </div>
+      {error && <p className="text-sm text-red-300">{error}</p>}
     </div>
   );
 }

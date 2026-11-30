@@ -180,6 +180,8 @@ export interface Order {
   rejectReason?: string;
   statusHistory: StatusChange[];
   createdAt: string;
+  /** This phone number's earlier orders when the order came in (for spotting fake orders). */
+  customerHistory?: { completed: number; problems: number };
   /** Where the order came from; missing = the website. */
   source?: "web" | "phone";
   /** Who took the order out (delivery only). */
@@ -232,4 +234,12 @@ export interface PushSubscriptionRecord {
 export interface VapidKeys {
   publicKey: string;
   privateKey: string;
+}
+
+/** A phone number that may not order online (fake or abusive orders). Server-only. */
+export interface BlockedPhone {
+  phone: string;
+  reason?: string;
+  by: string;
+  at: string;
 }

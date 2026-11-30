@@ -248,3 +248,27 @@ describe("phone orders", () => {
     expect(day.couriers[0].cash).toBe(r.order.total);
   });
 });
+
+describe("returning customers and blocked numbers", () => {
+  it("records the number's earlier orders on each new order", async () => {
+    const first = await newOrder();
+    expect(first.customerHistory).toEqual({ completed: 0, problems: 0 });
+    await changeOrderStatus(store, first.id, { from: "new", to: "accepted", etaMinutes: 30 }, "pult", NOW);
+    await changeOrderStatus(store, first.id, { from: "accepted", to: "on_the_way" }, "pult", NOW);
+    await changeOrderStatus(store, first.id, { from: "on_the_way", to: "completed" }, "pult", NOW);
+    const bad = await newOrder();
+    await changeOrderStatus(store, bad.id, { from: "new", to: "rejected", rejectReason: "Kamu" }, "pult", NOW);
+    const third = await newOrder();
+    expect(third.customerHistory).toEqual({ completed: 1, problems: 1 });
+  });
+
+  it("refuses online orders from a blocked number but staff can still enter one", async () => {
+    await store.blockPhone({ phone: "+36301234567", by: "admin", at: NOW.toISOString() });
+    const r = await placeOrder(order, store, NOW);
+    expect(r.ok).toBe(false);
+    expect(!r.ok && r.status).toBe(403);
+    expect((await placeOrder(order, store, NOW, { by: "pult" })).ok).toBe(true);
+    await store.unblockPhone("+36301234567");
+    expect((await placeOrder(order, store, NOW)).ok).toBe(true);
+  });
+});

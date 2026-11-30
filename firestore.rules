@@ -44,5 +44,6 @@ service cloud.firestore {
     // Phone notifications: server only (VAPID private key, device endpoints).
     match /private/{id}           { allow read, write: if false; }
     match /pushSubscriptions/{id} { allow read, write: if false; }
+    match /blockedPhones/{phone}  { allow read, write: if false; }
   }
 }

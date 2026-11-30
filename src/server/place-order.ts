@@ -5,7 +5,7 @@ import "server-only";
 import { randomBytes } from "node:crypto";
 import { findZone } from "@/lib/delivery";
 import { storeState } from "@/lib/hours";
-import { normalizeHungarianPhone } from "@/lib/phone";
+import { formatHungarianPhone, normalizeHungarianPhone } from "@/lib/phone";
 import { indexCatalog, priceCart, PricingError, formatHuf } from "@/lib/pricing";
 import { placeOrderSchema } from "@/lib/schemas";
 import type { Order } from "@/lib/types";
@@ -41,7 +41,20 @@ export async function placeOrder(body: unknown, store: Store, now = new Date(), 
     return { ok: false, status: 400, error: "Adj meg egy érvényes magyar telefonszámot (pl. +36 30 123 4567).", field: "customer.phone" };
   }
 
-  const [catalog, settings, zones] = await Promise.all([store.getCatalog(), store.getSettings(), store.getZones()]);
+  const [catalog, settings, zones, blocked, previous] = await Promise.all([
+    store.getCatalog(),
+    store.getSettings(),
+    store.getZones(),
+    store.getBlockedPhone(phone),
+    store.listOrdersByPhone(phone),
+  ]);
+  if (blocked && !staff) {
+    return {
+      ok: false,
+      status: 403,
+      error: `Erről a telefonszámról most nem tudunk online rendelést fogadni. Kérjük, hívj minket: ${formatHungarianPhone(settings.phone)}.`,
+    };
+  }
 
   const state = storeState(settings, now);
   if (!staff && !state.open) return { ok: false, status: 409, error: state.message };
@@ -86,6 +99,10 @@ export async function placeOrder(body: unknown, store: Store, now = new Date(), 
     trackingToken: randomBytes(18).toString("base64url"),
     status: staff ? "accepted" : "new",
     ...(staff ? { source: "phone" as const } : {}),
+    customerHistory: {
+      completed: previous.filter((o) => o.status === "completed").length,
+      problems: previous.filter((o) => o.status === "rejected" || o.status === "failed").length,
+    },
     fulfillment: input.fulfillment,
     customer: { name: input.customer.name, phone },
     ...(input.fulfillment === "delivery" ? { address: input.address, zoneId } : {}),

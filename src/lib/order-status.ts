@@ -9,6 +9,7 @@ export function nextStatuses(status: OrderStatus, fulfillment: Fulfillment): Ord
     case "accepted":
       return [fulfillment === "delivery" ? "on_the_way" : "ready", "rejected"];
     case "on_the_way":
+      return ["completed", "failed"];
     case "ready":
       return ["completed"];
     default:
@@ -23,6 +24,7 @@ export const STATUS_LABELS_ADMIN: Record<OrderStatus, string> = {
   ready: "Átvehető",
   completed: "Lezárva",
   rejected: "Elutasítva",
+  failed: "Sikertelen kiszállítás",
 };
 
 export const STATUS_LABELS_CUSTOMER: Record<OrderStatus, string> = {
@@ -32,4 +34,5 @@ export const STATUS_LABELS_CUSTOMER: Record<OrderStatus, string> = {
   ready: "Átvehető",
   completed: "Teljesítve",
   rejected: "Elutasítva",
+  failed: "Nem sikerült kézbesíteni",
 };

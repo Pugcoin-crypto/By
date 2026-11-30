@@ -32,6 +32,7 @@ export async function changeOrderStatus(
     statusHistory: [...order.statusHistory, { status: input.to, at, by }],
     ...(eta ? { etaMinutes: eta, etaAt: new Date(now.getTime() + eta * 60_000).toISOString() } : {}),
     ...(input.to === "rejected" ? { rejectReason: input.rejectReason } : {}),
+    ...(input.to === "failed" ? { rejectReason: input.rejectReason || "A vevő nem vette át." } : {}),
     ...(input.to === "completed" ? { paymentStatus: "paid" as const } : {}),
     ...(input.to === "on_the_way" && input.courier ? { courier: input.courier } : {}),
   });
@@ -42,7 +43,7 @@ export async function changeOrderStatus(
 export async function setOrderEta(store: Store, id: string, etaMinutes: number, now = new Date()): Promise<OrderActionResult> {
   const order = await store.getOrder(id);
   if (!order) return { ok: false, status: 404, error: "Nincs ilyen rendelés." };
-  if (order.status === "completed" || order.status === "rejected") {
+  if (order.status === "completed" || order.status === "rejected" || order.status === "failed") {
     return { ok: false, status: 400, error: "Lezárt rendelés ideje nem módosítható." };
   }
   const updated = await store.updateOrder(id, order.status, {
@@ -56,7 +57,7 @@ export async function setOrderEta(store: Store, id: string, etaMinutes: number, 
 export async function setOrderCourier(store: Store, id: string, courier: string): Promise<OrderActionResult> {
   const order = await store.getOrder(id);
   if (!order) return { ok: false, status: 404, error: "Nincs ilyen rendelés." };
-  if (order.fulfillment !== "delivery" || (order.status !== "on_the_way" && order.status !== "completed")) {
+  if (order.fulfillment !== "delivery" || !["on_the_way", "completed", "failed"].includes(order.status)) {
     return { ok: false, status: 400, error: "Futárt csak kiszállítás alatt vagy után lehet megadni." };
   }
   if (order.settledAt) return { ok: false, status: 400, error: "Ez a rendelés már el van számolva." };

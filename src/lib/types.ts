@@ -106,7 +106,9 @@ export type OrderStatus =
   | "on_the_way"
   | "ready"
   | "completed"
-  | "rejected";
+  | "rejected"
+  /** Left with the courier but the customer did not take it (not home, refused). */
+  | "failed";
 
 /** What the browser sends for one cart line. Prices are never trusted. */
 export interface CartLineInput {

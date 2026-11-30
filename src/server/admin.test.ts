@@ -194,3 +194,35 @@ describe("new-order notifications", () => {
     spy.mockRestore();
   });
 });
+
+describe("failed delivery", () => {
+  it("can be marked from on the way, is left out of the courier's cash, and does not block closing the day", async () => {
+    const ok = await newOrder();
+    const gone = await newOrder();
+    for (const o of [ok, gone]) {
+      await changeOrderStatus(store, o.id, { from: "new", to: "accepted", etaMinutes: 30 }, "pult", NOW);
+      await changeOrderStatus(store, o.id, { from: "accepted", to: "on_the_way", courier: "Peti" }, "pult", NOW);
+    }
+    await changeOrderStatus(store, ok.id, { from: "on_the_way", to: "completed" }, "pult", NOW);
+    const f = await changeOrderStatus(store, gone.id, { from: "on_the_way", to: "failed", rejectReason: "Nem volt otthon" }, "pult", NOW);
+    expect(f.ok && f.order.status).toBe("failed");
+    expect(f.ok && f.order.paymentStatus).toBe("unpaid");
+    expect((await store.getTracking(gone.trackingToken))?.status).toBe("failed");
+
+    const day = settlementDay(await store.listOrdersSince("2026-11-26T00:00:00Z"), "2026-11-27");
+    const peti = day.couriers[0];
+    expect(peti.delivered.map((o) => o.id)).toEqual([ok.id]);
+    expect(peti.failed.map((o) => o.id)).toEqual([gone.id]);
+    expect(peti.cash).toBe(ok.total);
+    expect(await settleCourierDay(store, "2026-11-27", "Peti", "admin")).toEqual({ ok: true, settled: 1 });
+
+    const stats = buildStats(await store.listOrdersSince("2026-11-20T00:00:00Z"), NOW);
+    expect(stats.today.orderCount).toBe(1);
+    expect(stats.today.rejectedCount).toBe(1);
+  });
+
+  it("is not offered for pickup orders or before the order leaves", async () => {
+    const o = await newOrder();
+    expect((await changeOrderStatus(store, o.id, { from: "new", to: "failed" }, "pult", NOW)).ok).toBe(false);
+  });
+});

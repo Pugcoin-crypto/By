@@ -86,7 +86,7 @@ function PeriodCard({ title, p }: { title: string; p: PeriodStats }) {
           <dd className="text-lg font-bold tabular-nums">{formatHuf(p.averageBasket)}</dd>
         </div>
         <div>
-          <dt className="text-text-custom-2">Elutasítva</dt>
+          <dt className="text-text-custom-2">Elutasítva / sikertelen</dt>
           <dd className="text-lg font-bold tabular-nums">{p.rejectedCount}</dd>
         </div>
       </dl>

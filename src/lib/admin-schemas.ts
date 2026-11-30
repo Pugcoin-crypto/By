@@ -80,8 +80,8 @@ export const STAFF_SETTINGS_FIELDS = ["acceptingOrders", "pauseMessage"] as cons
 export const orderActionSchema = z.discriminatedUnion("action", [
   z.object({
     action: z.literal("status"),
-    from: z.enum(["new", "accepted", "on_the_way", "ready", "completed", "rejected"]),
-    to: z.enum(["accepted", "on_the_way", "ready", "completed", "rejected"]),
+    from: z.enum(["new", "accepted", "on_the_way", "ready", "completed", "rejected", "failed"]),
+    to: z.enum(["accepted", "on_the_way", "ready", "completed", "rejected", "failed"]),
     etaMinutes: z.number().int().min(5).max(240).optional(),
     rejectReason: z.string().trim().min(2).max(200).optional(),
     courier: z.string().trim().min(1).max(40).optional(),

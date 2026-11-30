@@ -12,13 +12,14 @@ import { PushToggle } from "./push-toggle";
 const POLL_MS = 5000;
 const WINDOW_HOURS = 18;
 const ETA_CHOICES = [20, 30, 45, 60, 90];
+const FAIL_REASONS = ["Nem volt otthon", "Nem vette fel a telefont", "Visszautasította", "Rossz cím"];
 const timeFmt = new Intl.DateTimeFormat("hu-HU", { timeZone: "Europe/Budapest", hour: "2-digit", minute: "2-digit" });
 
 const COLUMNS: { id: string; title: string; statuses: OrderStatus[] }[] = [
   { id: "new", title: "Új", statuses: ["new"] },
   { id: "kitchen", title: "Készül", statuses: ["accepted"] },
   { id: "out", title: "Úton / Átvehető", statuses: ["on_the_way", "ready"] },
-  { id: "done", title: "Lezárt ma", statuses: ["completed", "rejected"] },
+  { id: "done", title: "Lezárt ma", statuses: ["completed", "rejected", "failed"] },
 ];
 
 /** Live order list: Firestore listener when available, otherwise polling the admin API. */
@@ -228,9 +229,11 @@ function OrderCard({
   const [reason, setReason] = useState("");
   const [error, setError] = useState<string | null>(null);
   const isNew = order.status === "new";
-  const forward = nextStatuses(order.status, order.fulfillment).filter((s) => s !== "rejected")[0];
+  const forward = nextStatuses(order.status, order.fulfillment).filter((s) => s !== "rejected" && s !== "failed")[0];
   const canReject = nextStatuses(order.status, order.fulfillment).includes("rejected");
-  const closed = order.status === "completed" || order.status === "rejected";
+  const canFail = nextStatuses(order.status, order.fulfillment).includes("failed");
+  const [failing, setFailing] = useState(false);
+  const closed = order.status === "completed" || order.status === "rejected" || order.status === "failed";
   const pickingCourier = forward === "on_the_way" && couriers.length > 0;
   const chosenCourier = courier ?? (pickingCourier ? (couriers.find((c) => c === readLastCourier()) ?? (couriers.length === 1 ? couriers[0] : null)) : null);
   const canChangeCourier =
@@ -325,6 +328,7 @@ function OrderCard({
       )}
       {order.note && <p className="mt-3 rounded-button bg-secondary/15 px-3 py-2 text-sm">📝 {order.note}</p>}
       {order.status === "rejected" && order.rejectReason && <p className="mt-3 text-sm text-red-300">Elutasítva: {order.rejectReason}</p>}
+      {order.status === "failed" && <p className="mt-3 text-sm text-red-300">Sikertelen kiszállítás: {order.rejectReason ?? "a vevő nem vette át"}</p>}
 
       {!closed && (
         <div className="mt-4 grid gap-2">
@@ -366,6 +370,31 @@ function OrderCard({
               </button>
             </>
           )}
+          {canFail &&
+            (failing ? (
+              <div className="grid gap-2 rounded-button bg-red-500/10 p-2">
+                <p className="text-sm font-bold text-red-300">Nem sikerült kiszállítani?</p>
+                <div className="flex flex-wrap gap-1.5">
+                  {FAIL_REASONS.map((r) => (
+                    <button
+                      key={r}
+                      disabled={busy}
+                      onClick={() => act({ action: "status", from: order.status, to: "failed", rejectReason: r })}
+                      className="h-9 rounded-full bg-surface-2 px-3 text-sm font-bold text-white/90 disabled:opacity-40"
+                    >
+                      {r}
+                    </button>
+                  ))}
+                </div>
+                <button onClick={() => setFailing(false)} className="h-9 rounded-button text-sm text-white/60">
+                  Mégse
+                </button>
+              </div>
+            ) : (
+              <button onClick={() => setFailing(true)} className="h-10 rounded-button text-sm text-red-300 hover:bg-red-500/10">
+                Nem sikerült kiszállítani…
+              </button>
+            ))}
           {canReject &&
             (rejecting ? (
               <div className="grid gap-2">

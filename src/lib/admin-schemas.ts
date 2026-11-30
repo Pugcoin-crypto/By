@@ -71,6 +71,15 @@ export const settingsPatchSchema = z
     phone: z.string().trim().max(20),
     address: z.string().trim().max(120),
     couriers: z.array(z.string().trim().min(1).max(40)).max(20),
+    specialDays: z
+      .array(
+        z.object({
+          date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+          intervals: z.array(z.object({ open: hhmm, close: hhmm })).max(3),
+          note: z.string().trim().max(80).optional(),
+        }),
+      )
+      .max(60),
   })
   .partial();
 

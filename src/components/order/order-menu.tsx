@@ -11,6 +11,7 @@ import { BagIcon, BikeIcon, PlusIcon, SearchIcon } from "./icons";
 import { useMenu, usePricedCart } from "./menu-context";
 import { ProductSheet } from "./product-sheet";
 import { productImage } from "@/lib/product-photos";
+import { HolidayNotice } from "@/components/holiday-notice";
 
 const fold = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 
@@ -116,6 +117,8 @@ export function OrderMenu() {
             {state.message}
           </p>
         )}
+
+        {menu.store.specialDays.length > 0 && <HolidayNotice days={menu.store.specialDays} className="mt-4" />}
 
         {lastOrder && (
           <Link

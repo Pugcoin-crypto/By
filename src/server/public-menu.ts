@@ -1,5 +1,5 @@
 import "server-only";
-import { storeState } from "@/lib/hours";
+import { effectiveWeek, storeState, upcomingSpecialDays } from "@/lib/hours";
 import type { PublicMenu } from "@/lib/types";
 import { getStore } from "./store";
 
@@ -17,6 +17,8 @@ export async function getPublicMenu(now = new Date()): Promise<PublicMenu> {
       name: settings.name,
       phone: settings.phone,
       openingHours: settings.openingHours,
+      weekHours: effectiveWeek(settings, now),
+      specialDays: upcomingSpecialDays(settings, now),
       minOrderValue: settings.minOrderValue,
       state: storeState(settings, now),
     },

@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 import { formatHungarianPhone } from "@/lib/phone";
-import type { DeliveryZone, StoreSettings } from "@/lib/types";
+import type { DeliveryZone, SpecialDay, StoreSettings } from "@/lib/types";
 import { adminFetch } from "./api";
 import { Switch } from "./switch";
 
@@ -67,6 +67,15 @@ export function SettingsForm({ settings, zones }: { settings: StoreSettings; zon
             );
           })}
         </div>
+      </Card>
+
+      <Card
+        title="Ünnepi nyitvatartás, szabadnapok"
+        {...saveProps("special", () => ({
+          specialDays: (s.specialDays ?? []).filter((d) => d.date >= todayKey()).sort((a, b) => a.date.localeCompare(b.date)),
+        }))}
+      >
+        <SpecialDays days={s.specialDays ?? []} onChange={(specialDays) => setS({ ...s, specialDays })} />
       </Card>
 
       <Card
@@ -266,6 +275,76 @@ function BlockedPhones() {
         </button>
       </div>
       {error && <p className="text-sm text-red-300">{error}</p>}
+    </div>
+  );
+}
+
+/** Today's date in Budapest as YYYY-MM-DD. */
+function todayKey() {
+  return new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Budapest", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
+}
+
+const specialFmt = new Intl.DateTimeFormat("hu-HU", { month: "long", day: "numeric", weekday: "long", timeZone: "UTC" });
+
+function SpecialDays({ days, onChange }: { days: SpecialDay[]; onChange: (d: SpecialDay[]) => void }) {
+  const [date, setDate] = useState("");
+  const today = todayKey();
+  const upcoming = days.filter((d) => d.date >= today).sort((a, b) => a.date.localeCompare(b.date));
+  const update = (key: string, patch: Partial<SpecialDay>) => onChange(days.map((d) => (d.date === key ? { ...d, ...patch } : d)));
+  const add = () => {
+    if (!date || date < today || days.some((d) => d.date === date)) return;
+    onChange([...days, { date, intervals: [] }]);
+    setDate("");
+  };
+  return (
+    <div className="grid gap-3">
+      <p className="text-sm text-white/70">
+        Ezeken a napokon a heti nyitvatartás helyett ez érvényes. A vevők a főoldalon és a rendelésnél is látják.
+      </p>
+      {upcoming.length > 0 && (
+        <ul className="grid gap-2">
+          {upcoming.map((d) => {
+            const iv = d.intervals[0];
+            const open = !!iv;
+            return (
+              <li key={d.date} className="grid gap-2 rounded-button bg-surface-2 p-3">
+                <div className="flex flex-wrap items-center gap-3">
+                  <span className="font-bold first-letter:uppercase">{specialFmt.format(new Date(`${d.date}T12:00:00Z`))}</span>
+                  <Switch
+                    checked={open}
+                    onChange={(v) => update(d.date, { intervals: v ? [{ open: "10:30", close: "14:00" }] : [] })}
+                    label={open ? "Nyitva" : "Zárva"}
+                  />
+                  {open && (
+                    <span className="flex items-center gap-2">
+                      <input type="time" value={iv.open} onChange={(e) => update(d.date, { intervals: [{ open: e.target.value, close: iv.close }] })} className="h-10 rounded-button bg-surface px-2" aria-label="Nyitás" />
+                      <span>–</span>
+                      <input type="time" value={iv.close} onChange={(e) => update(d.date, { intervals: [{ open: iv.open, close: e.target.value }] })} className="h-10 rounded-button bg-surface px-2" aria-label="Zárás" />
+                    </span>
+                  )}
+                  <button type="button" onClick={() => onChange(days.filter((x) => x.date !== d.date))} className="ml-auto text-sm text-white/60 underline-offset-2 hover:text-white hover:underline">
+                    Törlés
+                  </button>
+                </div>
+                <input
+                  value={d.note ?? ""}
+                  onChange={(e) => update(d.date, { note: e.target.value || undefined })}
+                  maxLength={80}
+                  placeholder="Üzenet a vevőknek (nem kötelező), pl. Boldog karácsonyt!"
+                  className="h-10 rounded-button bg-surface px-3 text-sm"
+                />
+              </li>
+            );
+          })}
+        </ul>
+      )}
+      <div className="flex flex-wrap gap-2">
+        <input type="date" value={date} min={today} onChange={(e) => setDate(e.target.value)} className="h-11 rounded-button bg-surface-2 px-3" aria-label="Dátum" />
+        <button type="button" onClick={add} className="h-11 rounded-button bg-surface-2 px-4 text-sm font-bold">
+          Nap hozzáadása
+        </button>
+      </div>
+      <p className="text-xs text-text-custom-2">Az új nap alapból „Zárva”. A változás a Mentés gombbal lesz végleges.</p>
     </div>
   );
 }

@@ -3,13 +3,12 @@ import { ArrowRight, Banknote, CreditCard, MapPin, Phone, Route } from "lucide-r
 import Link from "next/link";
 import { connection } from "next/server";
 import { cache } from "react";
-import { addDays, localDateKey, localTime } from "@/lib/hours";
+import { localTime } from "@/lib/hours";
 import { DAY_NAMES, dayHoursText, statusText, summarizeHours, WEEK_ORDER } from "@/lib/hours-format";
 import { ADDRESS_SHORT, MAPS_URL } from "@/lib/business";
 import { formatHungarianPhone } from "@/lib/phone";
 import { productImage } from "@/lib/product-photos";
 import { getPublicMenu } from "@/server/public-menu";
-import { HolidayNotice } from "@/components/holiday-notice";
 import { huf, productHref } from "./format";
 import { MenuShowcase, type ShowcaseTab } from "./menu-showcase";
 import type { ReactNode } from "react";
@@ -52,7 +51,7 @@ function Pill({ open, children }: { open: boolean; children: ReactNode }) {
 
 export async function StatusPill() {
   const { menu, now } = await loadHome();
-  return <Pill open={menu.store.state.open}>{statusText(menu.store.state, menu.store.weekHours, now)}</Pill>;
+  return <Pill open={menu.store.state.open}>{statusText(menu.store.state, menu.store.openingHours, now)}</Pill>;
 }
 
 export function StatusPillFallback() {
@@ -191,14 +190,7 @@ export async function Delivery() {
   const { menu, now } = await loadHome();
   const byFee = new Map<number, string[]>();
   for (const z of [...menu.zones].sort((a, b) => a.fee - b.fee)) byFee.set(z.fee, [...(byFee.get(z.fee) ?? []), z.city]);
-  const { state, weekHours, specialDays, phone, minOrderValue } = menu.store;
-  // Which weekday rows this week are holiday changes.
-  const today = localDateKey(new Date(), TIME_ZONE);
-  const specialByWeekday = new Map<number, string>();
-  for (let offset = 0; offset < 7; offset++) {
-    const s = specialDays.find((x) => x.date === addDays(today, offset));
-    if (s) specialByWeekday.set((now.weekday + offset) % 7, s.note || "ünnepi nyitvatartás");
-  }
+  const { state, openingHours, phone, minOrderValue } = menu.store;
   const minimum = minOrderValue > 0 ? `A minimum rendelési érték ${huf(minOrderValue)}.` : "Nincs minimum rendelési érték.";
 
   return (
@@ -254,9 +246,8 @@ export async function Delivery() {
         <div className="glow-card glass rounded-[2rem] p-7 sm:p-8">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <h3 className="rune text-xl text-white">Nyitvatartás</h3>
-            <Pill open={state.open}>{statusText(state, weekHours, now)}</Pill>
+            <Pill open={state.open}>{statusText(state, openingHours, now)}</Pill>
           </div>
-          {specialDays.length > 0 && <HolidayNotice days={specialDays} />}
           <ul className="mt-5 space-y-1 text-sm">
             {WEEK_ORDER.map((d) => (
               <li
@@ -266,9 +257,8 @@ export async function Delivery() {
                 <span className={d === now.weekday ? "font-semibold" : ""}>
                   {DAY_NAMES[d]}
                   {d === now.weekday && <span className="ml-2 text-[11px] text-flame">ma</span>}
-                  {specialByWeekday.has(d) && <span className="ml-2 text-[11px] text-ember">✦ {specialByWeekday.get(d)}</span>}
                 </span>
-                <span className="tabular-nums">{dayHoursText(weekHours, d).replaceAll("–", " – ")}</span>
+                <span className="tabular-nums">{dayHoursText(openingHours, d).replaceAll("–", " – ")}</span>
               </li>
             ))}
           </ul>

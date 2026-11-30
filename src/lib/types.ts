@@ -85,16 +85,6 @@ export interface StoreSettings {
   pickupEtaMinutes: number;
   /** Courier names the admin picks from when an order leaves the shop. */
   couriers?: string[];
-  /** Dates with different hours than usual (holidays). Empty intervals = closed that day. */
-  specialDays?: SpecialDay[];
-}
-
-export interface SpecialDay {
-  /** "YYYY-MM-DD", local date. */
-  date: string;
-  intervals: OpeningInterval[];
-  /** Shown to customers, e.g. "Boldog karácsonyt!" */
-  note?: string;
 }
 
 export interface DeliveryZone {
@@ -223,12 +213,7 @@ export interface PublicMenu {
   store: {
     name: string;
     phone: string;
-    /** The regular weekly hours. */
     openingHours: StoreSettings["openingHours"];
-    /** Hours for the next 7 days by weekday, with holiday changes applied. */
-    weekHours: StoreSettings["openingHours"];
-    /** Holiday changes in the next 30 days, soonest first. */
-    specialDays: SpecialDay[];
     minOrderValue: number;
     state: { open: true } | { open: false; reason: "paused" | "closed"; message: string };
   };

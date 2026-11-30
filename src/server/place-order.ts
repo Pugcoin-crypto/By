@@ -15,7 +15,19 @@ export type PlaceOrderResult =
   | { ok: true; order: Order }
   | { ok: false; status: number; error: string; field?: string; productId?: string };
 
-export async function placeOrder(body: unknown, store: Store, now = new Date()): Promise<PlaceOrderResult> {
+/** Options for an order typed in by staff (taken on the phone). */
+export interface StaffOrderOptions {
+  /** Staff e-mail or id, recorded in the status history. */
+  by: string;
+  /** Promised minutes; defaults to the zone's / pickup time. */
+  etaMinutes?: number;
+}
+
+/**
+ * Places a customer order, or with `staff` an order taken on the phone: that one skips the
+ * opening-hours, pause and minimum-order checks (staff decide) and starts as accepted.
+ */
+export async function placeOrder(body: unknown, store: Store, now = new Date(), staff?: StaffOrderOptions): Promise<PlaceOrderResult> {
   const parsed = placeOrderSchema.safeParse(body);
   if (!parsed.success) {
     const issue = parsed.error.issues[0];
@@ -32,7 +44,7 @@ export async function placeOrder(body: unknown, store: Store, now = new Date()):
   const [catalog, settings, zones] = await Promise.all([store.getCatalog(), store.getSettings(), store.getZones()]);
 
   const state = storeState(settings, now);
-  if (!state.open) return { ok: false, status: 409, error: state.message };
+  if (!staff && !state.open) return { ok: false, status: 409, error: state.message };
 
   let priced: ReturnType<typeof priceCart>;
   try {
@@ -56,7 +68,7 @@ export async function placeOrder(body: unknown, store: Store, now = new Date()):
         field: "address.zip",
       };
     }
-    if (priced.subtotal < zone.minOrderValue) {
+    if (!staff && priced.subtotal < zone.minOrderValue) {
       return { ok: false, status: 400, error: `${zone.city} esetén a minimális rendelési érték ${formatHuf(zone.minOrderValue)}.` };
     }
     deliveryFee = zone.fee;
@@ -64,14 +76,16 @@ export async function placeOrder(body: unknown, store: Store, now = new Date()):
     zoneId = zone.id;
   }
 
-  if (priced.subtotal < settings.minOrderValue) {
+  if (!staff && priced.subtotal < settings.minOrderValue) {
     return { ok: false, status: 400, error: `A minimális rendelési érték ${formatHuf(settings.minOrderValue)}.` };
   }
 
+  if (staff?.etaMinutes) etaMinutes = staff.etaMinutes;
   const createdAt = now.toISOString();
   const order = await store.createOrder({
     trackingToken: randomBytes(18).toString("base64url"),
-    status: "new",
+    status: staff ? "accepted" : "new",
+    ...(staff ? { source: "phone" as const } : {}),
     fulfillment: input.fulfillment,
     customer: { name: input.customer.name, phone },
     ...(input.fulfillment === "delivery" ? { address: input.address, zoneId } : {}),
@@ -84,7 +98,12 @@ export async function placeOrder(body: unknown, store: Store, now = new Date()):
     total: priced.subtotal + deliveryFee,
     etaMinutes,
     etaAt: new Date(now.getTime() + etaMinutes * 60_000).toISOString(),
-    statusHistory: [{ status: "new", at: createdAt }],
+    statusHistory: staff
+      ? [
+          { status: "new", at: createdAt, by: staff.by },
+          { status: "accepted", at: createdAt, by: staff.by },
+        ]
+      : [{ status: "new", at: createdAt }],
     createdAt,
   });
   return { ok: true, order };

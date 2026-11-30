@@ -180,6 +180,8 @@ export interface Order {
   rejectReason?: string;
   statusHistory: StatusChange[];
   createdAt: string;
+  /** Where the order came from; missing = the website. */
+  source?: "web" | "phone";
   /** Who took the order out (delivery only). */
   courier?: string;
   /** Set when the courier's cash for the day was handed in. */

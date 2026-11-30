@@ -10,7 +10,18 @@ import { CheckIcon } from "./icons";
 import { useMenu } from "./menu-context";
 import { QuantityStepper, Sheet } from "./sheet";
 
-export function ProductSheet({ product, onClose, onAdded }: { product: Product; onClose: () => void; onAdded: () => void }) {
+export function ProductSheet({
+  product,
+  onClose,
+  onAdded,
+  onAdd = (productId, selections, quantity) => cart.add(productId, selections, quantity),
+}: {
+  product: Product;
+  onClose: () => void;
+  onAdded: () => void;
+  /** Where the chosen line goes; the customer's cart by default (the admin phone-order form passes its own). */
+  onAdd?: (productId: string, selections: Record<string, string[]>, quantity: number) => void;
+}) {
   const { index } = useMenu();
   const [selections, setSelections] = useState(() => defaultSelections(product, index));
   const [quantity, setQuantity] = useState(1);
@@ -44,7 +55,7 @@ export function ProductSheet({ product, onClose, onAdded }: { product: Product; 
       setAttempted(true);
       return;
     }
-    cart.add(product.id, selections, quantity);
+    onAdd(product.id, selections, quantity);
     onAdded();
   };
 

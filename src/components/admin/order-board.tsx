@@ -170,6 +170,9 @@ export function OrderBoard() {
             🔔 Hang: BE
           </button>
         )}
+        <a href="/admin/uj-rendeles" className="h-10 content-center rounded-full bg-surface-2 px-4 text-sm font-bold text-white">
+          📞 Telefonos rendelés
+        </a>
         <PushToggle />
         {error && <span className="text-sm text-red-300">{error}</span>}
       </div>
@@ -266,6 +269,7 @@ function OrderCard({
         <div>
           <p className="text-lg font-bold">{order.number}</p>
           <p className="text-xs text-text-custom-2">
+            {order.source === "phone" && "📞 "}
             {timeFmt.format(new Date(order.createdAt))} · {order.fulfillment === "delivery" ? "Kiszállítás" : "Elvitel"} ·{" "}
             {order.paymentMethod === "cash" ? "Készpénz" : "Kártya"}
           </p>

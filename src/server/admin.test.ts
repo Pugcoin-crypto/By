@@ -226,3 +226,25 @@ describe("failed delivery", () => {
     expect((await changeOrderStatus(store, o.id, { from: "new", to: "failed" }, "pult", NOW)).ok).toBe(false);
   });
 });
+
+describe("phone orders", () => {
+  it("start as accepted, are marked as phone orders and skip the online pause", async () => {
+    await store.updateSettings({ acceptingOrders: false });
+    expect((await placeOrder(order, store, NOW)).ok).toBe(false);
+    const r = await placeOrder(order, store, NOW, { by: "pult@erdens.hu", etaMinutes: 25 });
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    expect(r.order.status).toBe("accepted");
+    expect(r.order.source).toBe("phone");
+    expect(r.order.etaMinutes).toBe(25);
+    expect(r.order.statusHistory.map((h) => [h.status, h.by])).toEqual([
+      ["new", "pult@erdens.hu"],
+      ["accepted", "pult@erdens.hu"],
+    ]);
+    // It then goes out like any other order and counts for the courier.
+    await changeOrderStatus(store, r.order.id, { from: "accepted", to: "on_the_way", courier: "Peti" }, "pult", NOW);
+    await changeOrderStatus(store, r.order.id, { from: "on_the_way", to: "completed" }, "pult", NOW);
+    const day = settlementDay(await store.listOrdersSince("2026-11-26T00:00:00Z"), "2026-11-27");
+    expect(day.couriers[0].cash).toBe(r.order.total);
+  });
+});

@@ -9,6 +9,7 @@
 import "server-only";
 import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 import { cookies } from "next/headers";
+import { isPinSession, PIN_SESSION_DAYS, verifyPinSession } from "./pin-auth";
 import { hasFirebaseCredentials } from "./store";
 
 export type StaffRole = "admin" | "staff";
@@ -87,6 +88,7 @@ export async function createSession(
 
 export async function verifySession(value: string | undefined): Promise<StaffSession | null> {
   if (!value) return null;
+  if (isPinSession(value)) return verifyPinSession(value);
   if (hasFirebaseCredentials()) {
     const auth = await firebaseAuth();
     const decoded = await auth.verifySessionCookie(value, true).catch(() => null);
@@ -116,10 +118,20 @@ export const sessionCookieOptions = {
   maxAge: SESSION_DAYS * 24 * 3600,
 };
 
+/** Cookie options for a session opened with a PIN (lasts longer). */
+export const pinSessionCookieOptions = { ...sessionCookieOptions, maxAge: PIN_SESSION_DAYS * 24 * 3600 };
+
 /** For server components: the signed-in staff member, or null. */
 export async function currentStaff(): Promise<StaffSession | null> {
   const jar = await cookies();
   return verifySession(jar.get(SESSION_COOKIE)?.value);
+}
+
+/** True when a request comes from another site (CSRF guard on top of SameSite=Strict). */
+export function crossOrigin(request: Request): boolean {
+  const origin = request.headers.get("origin");
+  const host = request.headers.get("x-forwarded-host") ?? request.headers.get("host");
+  return !!(origin && host && new URL(origin).host !== host);
 }
 
 /**
@@ -127,12 +139,8 @@ export async function currentStaff(): Promise<StaffSession | null> {
  * Mutating requests must come from our own origin (CSRF guard on top of SameSite=Strict).
  */
 export async function requireStaff(request: Request, role: StaffRole = "staff"): Promise<StaffSession | Response> {
-  if (request.method !== "GET") {
-    const origin = request.headers.get("origin");
-    const host = request.headers.get("x-forwarded-host") ?? request.headers.get("host");
-    if (origin && host && new URL(origin).host !== host) {
-      return Response.json({ error: "Tiltott kérés." }, { status: 403 });
-    }
+  if (request.method !== "GET" && crossOrigin(request)) {
+    return Response.json({ error: "Tiltott kérés." }, { status: 403 });
   }
   const cookie = request.headers
     .get("cookie")

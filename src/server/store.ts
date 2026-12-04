@@ -14,6 +14,7 @@ import type {
   Product,
   PushSubscriptionRecord,
   BlockedPhone,
+  StaffDevice,
   StoreSettings,
   VapidKeys,
 } from "@/lib/types";
@@ -69,6 +70,14 @@ export interface Store {
   listBlockedPhones(): Promise<BlockedPhone[]>;
   blockPhone(entry: BlockedPhone): Promise<void>;
   unblockPhone(phone: string): Promise<void>;
+
+  // PIN sign-in devices and server-only secrets.
+  /** Returns the stored secret `name`, creating it from `make()` the first time. */
+  getOrInitSecret(name: string, make: () => string): Promise<string>;
+  getStaffDevice(id: string): Promise<StaffDevice | null>;
+  listStaffDevices(): Promise<StaffDevice[]>;
+  saveStaffDevice(device: StaffDevice): Promise<void>;
+  deleteStaffDevice(id: string): Promise<void>;
 }
 
 let instance: Store | undefined;

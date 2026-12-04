@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { requireStaff } from "@/server/admin-auth";
+import { removeDevicesOf } from "@/server/pin-auth";
 import { hasFirebaseCredentials } from "@/server/store";
 import { parseBody } from "../_util";
 
@@ -39,7 +40,10 @@ export async function POST(request: Request) {
   );
   if (!user) return Response.json({ error: "Nincs ilyen felhasználó." }, { status: 404 });
   await a.setCustomUserClaims(user.uid, body.role === "none" ? {} : { role: body.role });
-  if (body.role === "none") await a.revokeRefreshTokens(user.uid);
+  if (body.role === "none") {
+    await a.revokeRefreshTokens(user.uid);
+    await removeDevicesOf(user.uid);
+  }
   const link = body.role === "none" ? null : await a.generatePasswordResetLink(body.email);
   return Response.json({ uid: user.uid, role: body.role, passwordLink: link });
 }

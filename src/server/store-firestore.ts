@@ -11,6 +11,7 @@ import type {
   Product,
   PushSubscriptionRecord,
   BlockedPhone,
+  StaffDevice,
   StoreSettings,
   VapidKeys,
 } from "@/lib/types";
@@ -30,6 +31,7 @@ export const COLLECTIONS = {
   private: "private",
   pushSubscriptions: "pushSubscriptions",
   blockedPhones: "blockedPhones",
+  staffDevices: "staffDevices",
 } as const;
 
 export function getAdminDb(): Firestore {
@@ -206,6 +208,30 @@ export function createFirestoreStore(): Store {
     },
     async unblockPhone(phone) {
       await db.collection(C.blockedPhones).doc(phone).delete();
+    },
+    async getOrInitSecret(name, make) {
+      const ref = db.collection(C.private).doc(`secret-${name}`);
+      return db.runTransaction(async (tx) => {
+        const snap = await tx.get(ref);
+        if (snap.exists) return (snap.data() as { value: string }).value;
+        const value = make();
+        tx.set(ref, { value });
+        return value;
+      });
+    },
+    async getStaffDevice(id) {
+      const snap = await db.collection(C.staffDevices).doc(id).get();
+      return snap.exists ? (snap.data() as StaffDevice) : null;
+    },
+    async listStaffDevices() {
+      const snap = await db.collection(C.staffDevices).get();
+      return snap.docs.map((d) => d.data() as StaffDevice).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+    },
+    async saveStaffDevice(device) {
+      await db.collection(C.staffDevices).doc(device.id).set(stripUndefined(device));
+    },
+    async deleteStaffDevice(id) {
+      await db.collection(C.staffDevices).doc(id).delete();
     },
   };
 }

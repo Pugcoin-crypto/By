@@ -1,6 +1,6 @@
 import "server-only";
 import { seedCatalog, seedSettings, seedZones } from "@/lib/menu-seed";
-import type { BlockedPhone, Catalog, DeliveryZone, Order, PushSubscriptionRecord, StoreSettings, VapidKeys } from "@/lib/types";
+import type { BlockedPhone, Catalog, StaffDevice, DeliveryZone, Order, PushSubscriptionRecord, StoreSettings, VapidKeys } from "@/lib/types";
 import type { NewOrder, Store } from "./store";
 import { FIRST_ORDER_NUMBER, formatOrderNumber, toTracking } from "./tracking";
 
@@ -14,6 +14,8 @@ interface MemoryState {
   vapid?: VapidKeys;
   push?: Map<string, PushSubscriptionRecord>;
   blocked?: Map<string, BlockedPhone>;
+  secrets?: Map<string, string>;
+  devices?: Map<string, StaffDevice>;
 }
 
 const clone = <T,>(v: T): T => structuredClone(v);
@@ -140,6 +142,24 @@ export function createMemoryStore(initial?: Partial<Pick<MemoryState, "catalog" 
     },
     async unblockPhone(phone) {
       state.blocked?.delete(phone);
+    },
+    async getOrInitSecret(name, make) {
+      const secrets = (state.secrets ??= new Map());
+      if (!secrets.has(name)) secrets.set(name, make());
+      return secrets.get(name)!;
+    },
+    async getStaffDevice(id) {
+      const d = state.devices?.get(id);
+      return d ? clone(d) : null;
+    },
+    async listStaffDevices() {
+      return [...(state.devices?.values() ?? [])].map(clone).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+    },
+    async saveStaffDevice(device) {
+      (state.devices ??= new Map()).set(device.id, clone(device));
+    },
+    async deleteStaffDevice(id) {
+      state.devices?.delete(id);
     },
   };
 }

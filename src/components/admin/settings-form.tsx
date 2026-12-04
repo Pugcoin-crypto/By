@@ -5,6 +5,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { formatHungarianPhone } from "@/lib/phone";
 import type { DeliveryZone, StoreSettings } from "@/lib/types";
 import { adminFetch } from "./api";
+import { PinSetup } from "./pin-pad";
 import { Switch } from "./switch";
 
 const DAYS = ["Vasárnap", "Hétfő", "Kedd", "Szerda", "Csütörtök", "Péntek", "Szombat"];
@@ -89,6 +90,10 @@ export function SettingsForm({ settings, zones }: { settings: StoreSettings; zon
         <CourierList couriers={s.couriers ?? []} onChange={(couriers) => setS({ ...s, couriers })} />
       </Card>
 
+
+      <Card title="Belépés PIN-kóddal">
+        <PinDevices />
+      </Card>
 
       <Card title="Tiltott telefonszámok">
         <BlockedPhones />
@@ -265,6 +270,79 @@ function BlockedPhones() {
           Tiltás
         </button>
       </div>
+      {error && <p className="text-sm text-red-300">{error}</p>}
+    </div>
+  );
+}
+
+type PinDeviceRow = { id: string; email: string; label: string; createdAt: string; lastUsedAt?: string; current: boolean };
+const dateFmt = new Intl.DateTimeFormat("hu-HU", { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit", timeZone: "Europe/Budapest" });
+
+function PinDevices() {
+  const [list, setList] = useState<PinDeviceRow[] | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [version, setVersion] = useState(0);
+  const [setup, setSetup] = useState(false);
+
+  useEffect(() => {
+    let cancelled = false;
+    adminFetch<{ devices: PinDeviceRow[] }>("/api/admin/devices")
+      .then((d) => !cancelled && setList(d.devices))
+      .catch((e: unknown) => !cancelled && setError(e instanceof Error ? e.message : "Hiba"));
+    return () => {
+      cancelled = true;
+    };
+  }, [version]);
+
+  const remove = async (id: string) => {
+    setError(null);
+    try {
+      await adminFetch(`/api/admin/devices?id=${encodeURIComponent(id)}`, { method: "DELETE" });
+      setVersion((v) => v + 1);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Hiba");
+    }
+  };
+
+  const hasCurrent = list?.some((d) => d.current);
+  const emails = new Set(list?.map((d) => d.email));
+  return (
+    <div className="grid gap-3">
+      <p className="text-sm text-white/70">
+        Ezeken az eszközökön elég a PIN-kód a belépéshez. Ha elveszik egy telefon, töröld innen, és ott újra e-mail és jelszó kell.
+      </p>
+      {list && list.length > 0 && (
+        <ul className="grid gap-2">
+          {list.map((d) => (
+            <li key={d.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-button bg-surface-2 px-3 py-2 text-sm">
+              <span className="font-bold">{d.label}</span>
+              {d.current && <span className="rounded-full bg-green-500/15 px-2 py-0.5 text-xs font-bold text-green-300">Ez az eszköz</span>}
+              {emails.size > 1 && <span className="text-white/60">{d.email}</span>}
+              <span className="text-white/50">{d.lastUsedAt ? `utoljára: ${dateFmt.format(new Date(d.lastUsedAt))}` : `beállítva: ${dateFmt.format(new Date(d.createdAt))}`}</span>
+              <button type="button" onClick={() => void remove(d.id)} className="ml-auto text-white/60 underline-offset-2 hover:text-white hover:underline">
+                Törlés
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+      {list && list.length === 0 && <p className="text-sm text-white/50">Még egy eszközön sincs PIN beállítva.</p>}
+      {setup ? (
+        <div className="rounded-button bg-surface-2 p-4">
+          <PinSetup
+            onDone={() => {
+              setSetup(false);
+              setVersion((v) => v + 1);
+            }}
+            onSkip={() => setSetup(false)}
+            skipLabel="Mégse"
+          />
+        </div>
+      ) : (
+        <button type="button" onClick={() => setSetup(true)} className="h-11 justify-self-start rounded-button bg-surface-2 px-4 text-sm font-bold">
+          {hasCurrent ? "PIN módosítása ezen az eszközön" : "PIN beállítása ezen az eszközön"}
+        </button>
+      )}
       {error && <p className="text-sm text-red-300">{error}</p>}
     </div>
   );

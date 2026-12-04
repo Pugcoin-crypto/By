@@ -237,6 +237,25 @@ export interface VapidKeys {
 }
 
 /** A phone number that may not order online (fake or abusive orders). Server-only. */
+/** A phone or computer where a staff member may sign in with a PIN (server only). */
+export interface StaffDevice {
+  id: string;
+  uid: string;
+  email: string;
+  role: "admin" | "staff";
+  /** e.g. "iPhone · Safari" */
+  label: string;
+  /** sha256 of the random secret kept in the device's httpOnly cookie. */
+  secretHash: string;
+  /** scrypt hash of the PIN, with its salt. */
+  pinHash: string;
+  pinSalt: string;
+  pinLength: number;
+  failedAttempts: number;
+  createdAt: string;
+  lastUsedAt?: string;
+}
+
 export interface BlockedPhone {
   phone: string;
   reason?: string;

@@ -28,14 +28,12 @@ export const deviceCookieOptions = {
   maxAge: DEVICE_DAYS * 24 * 3600,
 };
 
-/** Returns an error message for a PIN that is malformed or too easy to guess, else null. */
+/**
+ * Returns an error message for a malformed PIN, else null. Easy PINs (1234, 0000) are
+ * allowed on purpose: the PIN only works together with the device secret.
+ */
 export function pinProblem(pin: string): string | null {
-  if (!/^\d{4,6}$/.test(pin)) return "A PIN 4–6 számjegy legyen.";
-  if (/^(\d)\1+$/.test(pin)) return "Ez túl könnyű PIN (csupa egyforma szám).";
-  const d = [...pin].map(Number);
-  const steps = d.slice(1).map((x, i) => x - d[i]);
-  if (steps.every((s) => s === 1) || steps.every((s) => s === -1)) return "Ez túl könnyű PIN (sorban jövő számok).";
-  return null;
+  return /^\d{4,6}$/.test(pin) ? null : "A PIN 4–6 számjegy legyen.";
 }
 
 const sha256 = (s: string) => createHash("sha256").update(s).digest("base64url");

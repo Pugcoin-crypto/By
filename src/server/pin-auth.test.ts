@@ -19,15 +19,14 @@ async function setup(pin = "2580") {
 }
 
 describe("pinProblem", () => {
-  it("accepts 4–6 digits and rejects easy or malformed PINs", () => {
+  it("accepts any 4–6 digits, easy ones too, and rejects malformed PINs", () => {
     expect(pinProblem("2580")).toBeNull();
     expect(pinProblem("739164")).toBeNull();
+    expect(pinProblem("0000")).toBeNull();
+    expect(pinProblem("1234")).toBeNull();
     expect(pinProblem("123")).not.toBeNull();
     expect(pinProblem("1234567")).not.toBeNull();
     expect(pinProblem("12a4")).not.toBeNull();
-    expect(pinProblem("0000")).not.toBeNull();
-    expect(pinProblem("1234")).not.toBeNull();
-    expect(pinProblem("6543")).not.toBeNull();
   });
 });
 

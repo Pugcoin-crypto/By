@@ -121,33 +121,6 @@ export const modifierGroups: ModifierGroup[] = [
     options: [opt("fokhagymas", "Fokhagymás"), opt("csipos", "Csípős")],
   },
   {
-    id: "udito-iz",
-    name: "Íz",
-    type: "single",
-    min: 1,
-    max: 1,
-    freeCount: 0,
-    options: [
-      opt("pepsi", "Pepsi"),
-      opt("pepsi-max", "Pepsi Max"),
-      opt("7up", "7Up"),
-      opt("mountain-dew", "Mountain Dew"),
-      opt("schweppes", "Schweppes"),
-      opt("lipton", "Lipton Ice Tea"),
-      opt("toma", "Toma"),
-    ],
-  },
-  {
-    id: "viz",
-    name: "Típus",
-    type: "single",
-    min: 1,
-    max: 1,
-    freeCount: 0,
-    defaultOptionId: "mentes",
-    options: [opt("mentes", "Szénsavmentes"), opt("szensavas", "Szénsavas")],
-  },
-  {
     id: "hell-025",
     name: "Íz",
     type: "single",
@@ -202,7 +175,7 @@ export const categories: Category[] = [
 // ---------------------------------------------------------------- drinks
 
 // One product per bottle, each with its own photo (public/menu/<id>.webp, from
-// Gabor's photos of 2026-12-07). Replaced "Üdítő 0,5 l" and "Ásványvíz".
+// Gabor's photos of 2026-12-07). Replaced "Üdítő 0,33 l", "Üdítő 0,5 l" and "Ásványvíz".
 const drink = (id: string, name: string, price: number, description?: string) => ({
   id,
   categoryId: "italok",
@@ -237,7 +210,7 @@ export const drinkProducts = [
 ];
 
 /** Products removed from the menu when the drinks above were added. */
-export const retiredDrinkIds = ["udito-05", "asvanyviz"];
+export const retiredDrinkIds = ["udito-033", "udito-05", "asvanyviz"];
 
 // ---------------------------------------------------------------- products
 
@@ -297,7 +270,6 @@ const rawProducts: P[] = [
   { id: "csokis-baklava", categoryId: "baklava", name: "Csokis baklava", description: "Ropogós leveles tészta csokoládéval.", price: 580, modifierGroupIds: [] },
 
   ...drinkProducts,
-  { id: "udito-033", categoryId: "italok", name: "Üdítő 0,33 l", description: "Pepsi, 7Up, Mountain Dew, Schweppes, Lipton Ice Tea, Toma.", price: 580, modifierGroupIds: ["udito-iz"] },
   { id: "hell-025", categoryId: "italok", name: "Hell energiaital 0,25 l", description: "Classic, Black Cherry, Yuzu-Cherry, Strong Red Grape.", price: 480, modifierGroupIds: ["hell-025"] },
   { id: "hell-05", categoryId: "italok", name: "Hell energiaital 0,5 l", description: "Tropical Ride, Big Bubbles, Jungle Treasure.", price: 680, modifierGroupIds: ["hell-05"] },
   { id: "xixo-025", categoryId: "italok", name: "Xixo 0,25 l", description: "Jeges tea – citromos, epres vagy barackos.", price: 380, modifierGroupIds: ["xixo"] },

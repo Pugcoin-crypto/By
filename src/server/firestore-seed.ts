@@ -37,8 +37,8 @@ export async function migrateFirestore(db: Firestore): Promise<void> {
 
 /**
  * 2026-12: one product per drink with its own photo. Adds the new drinks
- * before the remaining drinks of the category, and removes "Üdítő 0,5 l" and
- * "Ásványvíz", which the new products replace.
+ * before the remaining drinks of the category, and removes "Üdítő 0,33 l",
+ * "Üdítő 0,5 l" and "Ásványvíz", which the new products replace.
  */
 async function addDrinkProducts(db: Firestore): Promise<void> {
   const col = db.collection(COLLECTIONS.products);

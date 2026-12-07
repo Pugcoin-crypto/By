@@ -45,7 +45,6 @@ const PHOTO_IDS = new Set([
   "sima-pita",
   "sima-tal",
   "tartarmartas",
-  "udito-033",
   "xixo-025",
   // Drinks, one photo per bottle (Gabor's photos, 2026-12-07).
   "pepsi",

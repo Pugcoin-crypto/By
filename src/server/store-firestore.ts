@@ -67,7 +67,10 @@ export function createFirestoreStore(): Store {
   let seeded: Promise<unknown> | null = null;
   const ensureSeeded = () =>
     (seeded ??= import("./firestore-seed")
-      .then(({ seedFirestore }) => seedFirestore(db))
+      .then(async ({ seedFirestore, migrateFirestore }) => {
+        await seedFirestore(db);
+        await migrateFirestore(db);
+      })
       .catch((e) => {
         seeded = null;
         throw e;

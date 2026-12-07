@@ -199,6 +199,46 @@ export const categories: Category[] = [
   { id: "italok", name: "Italok", sortOrder: 9, active: true },
 ];
 
+// ---------------------------------------------------------------- drinks
+
+// One product per bottle, each with its own photo (public/menu/<id>.webp, from
+// Gabor's photos of 2026-12-07). Replaced "Üdítő 0,5 l" and "Ásványvíz".
+const drink = (id: string, name: string, price: number, description?: string) => ({
+  id,
+  categoryId: "italok",
+  name,
+  price,
+  modifierGroupIds: [] as string[],
+  ...(description ? { description } : {}),
+});
+
+export const drinkProducts = [
+  drink("pepsi", "Pepsi 0,5 l", 680),
+  drink("pepsi-zero", "Pepsi Zero 0,5 l", 680, "Cukormentes."),
+  drink("pepsi-zero-cherry", "Pepsi Zero Cherry 0,5 l", 680, "Cukormentes, cseresznyés."),
+  drink("pepsi-lemon", "Pepsi Lemon 0,5 l", 680, "Citromos."),
+  drink("7up-zero", "7Up Zero 0,5 l", 680, "Cukormentes."),
+  drink("mountain-dew", "Mountain Dew 0,5 l", 680),
+  drink("canada-dry", "Canada Dry Ginger Ale 0,5 l", 680),
+  drink("schweppes-orange", "Schweppes Narancs 0,5 l", 680),
+  drink("schweppes-citrus", "Schweppes Citrus Mix 0,5 l", 680),
+  drink("lipton-lemon", "Lipton Ice Tea Citrom 0,5 l", 680),
+  drink("lipton-peach", "Lipton Ice Tea Barack 0,5 l", 680),
+  drink("lipton-orange-mango", "Lipton Ice Tea Narancs-Mangó 0,5 l", 680),
+  drink("lipton-green", "Lipton Zöld tea 0,5 l", 680),
+  drink("lipton-green-strawberry", "Lipton Zöld tea Eper 0,5 l", 680),
+  drink("toma-meggy", "Toma Meggy-alma", 680),
+  drink("toma-narancs", "Toma Narancsnektár", 680),
+  drink("toma-alma", "Toma Alma 100%", 680),
+  drink("toma-multifruit", "Toma Multifruit", 680),
+  drink("szentkiralyi-mentes", "Szentkirályi szénsavmentes 0,5 l", 480),
+  drink("szentkiralyi-szensavas", "Szentkirályi szénsavas 0,5 l", 480),
+  drink("ayran", "Ayran", 390, "Hideg, sós joghurtital – a kebab klasszikus kísérője."),
+];
+
+/** Products removed from the menu when the drinks above were added. */
+export const retiredDrinkIds = ["udito-05", "asvanyviz"];
+
 // ---------------------------------------------------------------- products
 
 type P = Omit<Product, "available" | "sortOrder" | "badges"> & { badges?: Product["badges"] };
@@ -256,10 +296,8 @@ const rawProducts: P[] = [
   { id: "dios-baklava", categoryId: "baklava", name: "Diós baklava", description: "Ropogós leveles tészta, dió, szirup.", price: 580, modifierGroupIds: [] },
   { id: "csokis-baklava", categoryId: "baklava", name: "Csokis baklava", description: "Ropogós leveles tészta csokoládéval.", price: 580, modifierGroupIds: [] },
 
+  ...drinkProducts,
   { id: "udito-033", categoryId: "italok", name: "Üdítő 0,33 l", description: "Pepsi, 7Up, Mountain Dew, Schweppes, Lipton Ice Tea, Toma.", price: 580, modifierGroupIds: ["udito-iz"] },
-  { id: "udito-05", categoryId: "italok", name: "Üdítő 0,5 l", description: "Pepsi, 7Up, Mountain Dew, Schweppes, Lipton Ice Tea, Toma.", price: 680, modifierGroupIds: ["udito-iz"] },
-  { id: "ayran", categoryId: "italok", name: "Ayran", description: "Hideg, sós joghurtital – a kebab klasszikus kísérője.", price: 390, modifierGroupIds: [] },
-  { id: "asvanyviz", categoryId: "italok", name: "Ásványvíz", description: "Szentkirályi, szénsavmentes vagy szénsavas.", price: 480, modifierGroupIds: ["viz"] },
   { id: "hell-025", categoryId: "italok", name: "Hell energiaital 0,25 l", description: "Classic, Black Cherry, Yuzu-Cherry, Strong Red Grape.", price: 480, modifierGroupIds: ["hell-025"] },
   { id: "hell-05", categoryId: "italok", name: "Hell energiaital 0,5 l", description: "Tropical Ride, Big Bubbles, Jungle Treasure.", price: 680, modifierGroupIds: ["hell-05"] },
   { id: "xixo-025", categoryId: "italok", name: "Xixo 0,25 l", description: "Jeges tea – citromos, epres vagy barackos.", price: 380, modifierGroupIds: ["xixo"] },

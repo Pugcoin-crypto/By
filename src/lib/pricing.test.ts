@@ -94,10 +94,10 @@ describe("priceLine", () => {
 describe("priceCart", () => {
   it("sums lines and rejects an empty cart", () => {
     const { subtotal } = priceCart(
-      [line("sima-durum", { hus: ["borju"] }, 2), line("udito-033", { "udito-iz": ["pepsi"] })],
+      [line("sima-durum", { hus: ["borju"] }, 2), line("pepsi")],
       index,
     );
-    expect(subtotal).toBe(2 * 2980 + 580);
+    expect(subtotal).toBe(2 * 2980 + 680);
     expect(() => priceCart([], index)).toThrowError(/üres/);
   });
 });

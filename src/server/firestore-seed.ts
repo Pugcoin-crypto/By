@@ -1,6 +1,6 @@
 import "server-only";
 import type { Firestore } from "firebase-admin/firestore";
-import { drinkProducts, retiredDrinkIds, seedCatalog, seedSettings, seedZones } from "@/lib/menu-seed";
+import { drinkProducts, hellCans, retiredCanIds, retiredDrinkIds, seedCatalog, seedSettings, seedZones, xixoCans } from "@/lib/menu-seed";
 import { COLLECTIONS } from "./store-firestore";
 
 /**
@@ -33,6 +33,36 @@ export async function migrateFirestore(db: Firestore): Promise<void> {
     await addDrinkProducts(db);
     await ref.set({ "drinks-2026-12": new Date().toISOString() }, { merge: true });
   }
+  if (!done["cans-2026-12"]) {
+    await addCanProducts(db);
+    await ref.set({ "cans-2026-12": new Date().toISOString() }, { merge: true });
+  }
+}
+
+/**
+ * 2026-12-08: one product per 0,25 l can (Hell, Xixo) with its own photo.
+ * Each group replaces its old flavour-picker product, takes over that
+ * product's current price and sits where it was.
+ */
+async function addCanProducts(db: Firestore): Promise<void> {
+  const col = db.collection(COLLECTIONS.products);
+  const batch = db.batch();
+  for (const [key, cans] of [["hell", hellCans], ["xixo", xixoCans]] as const) {
+    const oldId = retiredCanIds[key];
+    const old = await col.doc(oldId).get();
+    const oldData = old.data() as { price?: number; sortOrder?: number } | undefined;
+    for (const [i, c] of cans.entries()) {
+      const seeded = seedCatalog.products.find((s) => s.id === c.id)!;
+      if (oldData) {
+        batch.set(col.doc(c.id), { ...seeded, price: oldData.price ?? seeded.price, sortOrder: (oldData.sortOrder ?? seeded.sortOrder) + i / 100 });
+      } else if (!(await col.doc(c.id).get()).exists) {
+        // A database seeded after this change already has the cans.
+        batch.set(col.doc(c.id), seeded);
+      }
+    }
+    if (old.exists) batch.delete(col.doc(oldId));
+  }
+  await batch.commit();
 }
 
 /**

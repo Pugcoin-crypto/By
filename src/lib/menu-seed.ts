@@ -121,20 +121,6 @@ export const modifierGroups: ModifierGroup[] = [
     options: [opt("fokhagymas", "Fokhagymás"), opt("csipos", "Csípős")],
   },
   {
-    id: "hell-025",
-    name: "Íz",
-    type: "single",
-    min: 1,
-    max: 1,
-    freeCount: 0,
-    options: [
-      opt("classic", "Classic"),
-      opt("black-cherry", "Black Cherry"),
-      opt("yuzu-cherry", "Yuzu-Cherry"),
-      opt("strong-red-grape", "Strong Red Grape"),
-    ],
-  },
-  {
     id: "hell-05",
     name: "Íz",
     type: "single",
@@ -146,15 +132,6 @@ export const modifierGroups: ModifierGroup[] = [
       opt("big-bubbles", "Big Bubbles"),
       opt("jungle-treasure", "Jungle Treasure"),
     ],
-  },
-  {
-    id: "xixo",
-    name: "Íz",
-    type: "single",
-    min: 1,
-    max: 1,
-    freeCount: 0,
-    options: [opt("citrom", "Citrom"), opt("eper", "Eper"), opt("barack", "Barack")],
   },
 ];
 
@@ -208,6 +185,24 @@ export const drinkProducts = [
   drink("szentkiralyi-szensavas", "Szentkirályi szénsavas 0,5 l", 480),
   drink("ayran", "Ayran", 390, "Hideg, sós joghurtital – a kebab klasszikus kísérője."),
 ];
+
+// 0,25 l cans, one product each (Gabor's photos, 2026-12-08). They replace
+// "Hell energiaital 0,25 l" and "Xixo 0,25 l" and keep their prices.
+export const hellCans = [
+  drink("hell-classic", "Hell Classic 0,25 l", 480, "Energiaital."),
+  drink("hell-strong-apple", "Hell Strong Apple 0,25 l", 480, "Energiaital, almás."),
+  drink("hell-strong-red-grape", "Hell Strong Red Grape 0,25 l", 480, "Energiaital, vörösszőlős."),
+];
+
+export const xixoCans = [
+  drink("xixo-citromos", "Xixo Citromos jegestea 0,25 l", 380),
+  drink("xixo-wild-berry", "Xixo Wild Berry Fruit Tea 0,25 l", 380),
+  drink("xixo-tutti-fruity", "Xixo Tutti Fruity Red Grape Ice 0,25 l", 380),
+  drink("xixo-mojito", "Xixo Mojito Lemonade 0,25 l", 380, "Szénsavas, lime és menta ízű."),
+];
+
+/** Products the cans replace; the new cans take over their current price. */
+export const retiredCanIds = { hell: "hell-025", xixo: "xixo-025" } as const;
 
 /** Products removed from the menu when the drinks above were added. */
 export const retiredDrinkIds = ["udito-033", "udito-05", "asvanyviz"];
@@ -270,9 +265,9 @@ const rawProducts: P[] = [
   { id: "csokis-baklava", categoryId: "baklava", name: "Csokis baklava", description: "Ropogós leveles tészta csokoládéval.", price: 580, modifierGroupIds: [] },
 
   ...drinkProducts,
-  { id: "hell-025", categoryId: "italok", name: "Hell energiaital 0,25 l", description: "Classic, Black Cherry, Yuzu-Cherry, Strong Red Grape.", price: 480, modifierGroupIds: ["hell-025"] },
+  ...hellCans,
   { id: "hell-05", categoryId: "italok", name: "Hell energiaital 0,5 l", description: "Tropical Ride, Big Bubbles, Jungle Treasure.", price: 680, modifierGroupIds: ["hell-05"] },
-  { id: "xixo-025", categoryId: "italok", name: "Xixo 0,25 l", description: "Jeges tea – citromos, epres vagy barackos.", price: 380, modifierGroupIds: ["xixo"] },
+  ...xixoCans,
 ];
 
 export const products: Product[] = rawProducts.map((p, i) => ({

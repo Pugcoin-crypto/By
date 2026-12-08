@@ -27,7 +27,6 @@ const PHOTO_IDS = new Set([
   "fokhagymas-szosz",
   "hannibal-szosz",
   "hasabburgonya",
-  "hell-025",
   "hell-05",
   "istanbul-durum",
   "istanbul-pita",
@@ -45,7 +44,6 @@ const PHOTO_IDS = new Set([
   "sima-pita",
   "sima-tal",
   "tartarmartas",
-  "xixo-025",
   // Drinks, one photo per bottle (Gabor's photos, 2026-12-07).
   "pepsi",
   "pepsi-zero",
@@ -67,6 +65,14 @@ const PHOTO_IDS = new Set([
   "toma-multifruit",
   "szentkiralyi-mentes",
   "szentkiralyi-szensavas",
+  // 0,25 l cans (Gabor's photos, 2026-12-08).
+  "hell-classic",
+  "hell-strong-apple",
+  "hell-strong-red-grape",
+  "xixo-citromos",
+  "xixo-wild-berry",
+  "xixo-tutti-fruity",
+  "xixo-mojito",
 ]);
 
 export function productImage(p: Pick<Product, "id" | "imageUrl">): string | undefined {
